@@ -18,7 +18,7 @@ namespace Kuker.Analyzers.Rules
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public class Kuk0004AvoidPrimaryConstructorAnalyzer : DiagnosticAnalyzer
     {
-        private static readonly LocalizableString s_title = "Avoid primary constructor";
+        private static readonly LocalizableString s_title = "Avoid primary constructor test-test";
         private static readonly LocalizableString s_messageFormat = "Avoid primary constructor for '{0}'";
         private static readonly LocalizableString s_description = "Convert to regular constructor.";
 
