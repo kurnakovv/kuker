@@ -23,6 +23,10 @@ jobs:
   build_test_pack_publish:
     runs-on: ubuntu-latest
 
+    permissions:
+      id-token: write
+      contents: read
+
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,11 +45,17 @@ jobs:
             --output ${{ env.NuGetDirectory }} `
             /p:PackageVersion=${{ env.PACKAGE_VERSION }}
 
+      - name: NuGet Login
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: Kurnakovv
+
       - name: Publish NuGet preview
         run: |
           foreach ($file in Get-ChildItem "${{ env.NuGetDirectory }}/*.nupkg") {
             dotnet nuget push $file `
-              --api-key "${{ secrets.NUGET_PREVIEW_APIKEY }}" `
+              --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" `
               --source https://api.nuget.org/v3/index.json `
               --skip-duplicate
           }
