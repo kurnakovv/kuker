@@ -19,8 +19,8 @@ namespace Kuker.Analyzers.Rules
     public class Kuk0004AvoidPrimaryConstructorAnalyzer : DiagnosticAnalyzer
     {
         private static readonly LocalizableString s_title = "Avoid primary constructor test-test";
-        private static readonly LocalizableString s_messageFormat = "Avoid primary constructor for '{0}'";
-        private static readonly LocalizableString s_description = "Convert to regular constructor.";
+        private static readonly LocalizableString s_messageFormat = "Avoid primary constructor for '{0}' test-test";
+        private static readonly LocalizableString s_description = "Convert to regular constructor test-test.";
 
         private static readonly DiagnosticDescriptor s_rule = new DiagnosticDescriptor(
             id: DiagnosticIdContant.KUK0004,
