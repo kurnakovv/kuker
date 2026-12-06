@@ -1150,6 +1150,212 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         await RunAsync(testCode, global: -1, nameSpace: -1, type: -1, memberBody: -1);
     }
 
+    // ---------- End of file ----------
+
+    [Fact]
+    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAsync()
+    {
+        string testCode = "using System;\n\n";
+
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0);
+    }
+
+    [Fact]
+    public async Task ReportWhenTwoBlankLinesAreAtEndOfFileAndLimitIsZeroAsync()
+    {
+        string testCode = "using System;\n\n\n{|#0:|}";
+
+        await RunAsync(testCode, global: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenManyBlankLinesAreAtEndOfFileAsync()
+    {
+        string testCode = "using System;\n\n\n\n\n{|#0:|}";
+
+        await RunAsync(testCode, global: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenTwoBlankLinesAreAtEndOfFileAndLimitIsOneAsync()
+    {
+        string testCode = "using System;\n\n\n";
+
+        await RunAsync(testCode, global: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenThreeBlankLinesAreAtEndOfFileAndLimitIsOneAsync()
+    {
+        string testCode = "using System;\n\n\n\n{|#0:|}";
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenManyBlankLinesAreAtEndOfFileAndLimitIsDisabledAsync()
+    {
+        string testCode = "using System;\n\n\n\n\n";
+
+        await RunAsync(testCode, global: -1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAfterNamespaceAsync()
+    {
+        string testCode =
+            "namespace Demo\n" +
+            "{\n" +
+            "    class Test\n" +
+            "    {\n" +
+            "    }\n" +
+            "}\n" +
+            "\n";
+
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0);
+    }
+
+    [Fact]
+    public async Task ReportWhenManyBlankLinesAreAtEndOfFileAfterNamespaceAsync()
+    {
+        string testCode =
+            "namespace Demo\n" +
+            "{\n" +
+            "    class Test\n" +
+            "    {\n" +
+            "    }\n" +
+            "}\n" +
+            "\n" +
+            "\n" +
+            "\n" +
+            "{|#0:|}";
+
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAfterFileScopedNamespaceAsync()
+    {
+        string testCode =
+            "namespace Demo;\n" +
+            "\n" +
+            "class Test\n" +
+            "{\n" +
+            "}\n" +
+            "\n";
+
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0);
+    }
+
+    [Fact]
+    public async Task ReportWhenManyBlankLinesAreAtEndOfFileAfterFileScopedNamespaceAsync()
+    {
+        string testCode =
+            "namespace Demo;\n" +
+            "\n" +
+            "class Test\n" +
+            "{\n" +
+            "}\n" +
+            "\n" +
+            "\n" +
+            "{|#0:|}";
+
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAfterTopLevelStatementsAsync()
+    {
+        string testCode = "var a = 1;\n\n";
+
+        await RunAsync(testCode, global: 0, compilerDiagnostics: CompilerDiagnostics.None);
+    }
+
+    [Fact]
+    public async Task ReportWhenManyBlankLinesAreAtEndOfFileAfterTopLevelStatementsAsync()
+    {
+        string testCode = "var a = 1;\n\n\n\n{|#0:|}";
+
+        await RunAsync(testCode, global: 0, expectedCount: 1, compilerDiagnostics: CompilerDiagnostics.None);
+    }
+
+    [Fact]
+    public async Task NoReportWhenSingleWhitespaceOnlyLineIsAtEndOfFileAsync()
+    {
+        string testCode = "using System;\n    \n";
+
+        await RunAsync(testCode, global: 0);
+    }
+
+    [Fact]
+    public async Task ReportWhenManyWhitespaceOnlyLinesAreAtEndOfFileAsync()
+    {
+        string testCode = "using System;\n    \n\t\n    \n{|#0:|}";
+
+        await RunAsync(testCode, global: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileWithCarriageReturnLineFeedAsync()
+    {
+        string testCode = "using System;\r\n\r\n";
+
+        await RunAsync(testCode, global: 0);
+    }
+
+    [Fact]
+    public async Task ReportWhenManyBlankLinesAreAtEndOfFileWithCarriageReturnLineFeedAsync()
+    {
+        string testCode = "using System;\r\n\r\n\r\n\r\n{|#0:|}";
+
+        await RunAsync(testCode, global: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAfterCommentAsync()
+    {
+        string testCode = "using System;\n// Comment\n\n";
+
+        await RunAsync(testCode, global: 0);
+    }
+
+    [Fact]
+    public async Task ReportWhenManyBlankLinesAreAtEndOfFileAfterCommentAsync()
+    {
+        string testCode = "using System;\n// Comment\n\n\n\n{|#0:|}";
+
+        await RunAsync(testCode, global: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportInsideFileAndAtEndOfFileAsync()
+    {
+        string testCode =
+            "using System;\n" +
+            "\n" +
+            "\n" +
+            "{|#0:using|} System.Linq;\n" +
+            "\n" +
+            "\n" +
+            "\n" +
+            "{|#1:|}";
+
+        await RunAsync(testCode, global: 1, expectedCount: 2);
+    }
+
+    [Fact]
+    public async Task ReportOnlyInsideFileWhenEndOfFileHasSingleBlankLineAsync()
+    {
+        string testCode =
+            "using System;\n" +
+            "\n" +
+            "\n" +
+            "{|#0:using|} System.Linq;\n" +
+            "\n";
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
     // ---------- Message ----------
 
     [Fact]
