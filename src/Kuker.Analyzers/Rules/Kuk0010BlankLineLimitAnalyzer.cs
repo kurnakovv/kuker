@@ -1,0 +1,277 @@
+// Copyright (c) 2026 kurnakovv
+// This file is licensed under the MIT License.
+// See the LICENSE file in the project root for full license information.
+
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using Kuker.Analyzers.Constants;
+using Kuker.Core.Contants;
+using Kuker.Core.Options;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
+
+namespace Kuker.Analyzers.Rules
+{
+    /// <summary>
+    /// KUK0010 rule - Limit the number of consecutive blank lines depending on the syntactic context.
+    /// </summary>
+    [DiagnosticAnalyzer(LanguageNames.CSharp)]
+    public class Kuk0010BlankLineLimitAnalyzer : DiagnosticAnalyzer
+    {
+        private static readonly LocalizableString s_title = "Too many consecutive blank lines";
+
+        private static readonly LocalizableString s_messageFormat =
+            "Remove blank lines: {0} consecutive blank lines found, maximum allowed is {1}";
+
+        private static readonly LocalizableString s_description =
+            "The number of consecutive blank lines should not exceed the limit configured for the current syntactic context.";
+
+        private static readonly DiagnosticDescriptor s_rule = new DiagnosticDescriptor(
+            id: DiagnosticIdContant.KUK0010,
+            title: s_title,
+            messageFormat: s_messageFormat,
+            category: CategoryConstant.ALL_RULES,
+            defaultSeverity: DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            description: s_description,
+            helpLinkUri: "https://github.com/kurnakovv/kuker/wiki/KUK0010"
+        );
+
+        private enum BlankLineContext
+        {
+            Global = 0,
+            Namespace = 1,
+            Type = 2,
+            MemberBody = 3,
+        }
+
+        /// <summary>
+        /// SupportedDiagnostics.
+        /// </summary>
+        public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(s_rule);
+
+        /// <summary>
+        /// Initialize.
+        /// </summary>
+        /// <param name="context">context.</param>
+        public override void Initialize(AnalysisContext context)
+        {
+            context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+            context.EnableConcurrentExecution();
+
+            context.RegisterSyntaxTreeAction(AnalyzeSyntaxTree);
+        }
+
+        private static void AnalyzeSyntaxTree(SyntaxTreeAnalysisContext context)
+        {
+            AnalyzerConfigOptions options = context.Options.AnalyzerConfigOptionsProvider.GetOptions(context.Tree);
+
+            int globalLimit = ReadLimit(options, Kuk0010BlankLinesOption.GLOBAL_KEY, Kuk0010BlankLinesOption.DISABLED);
+            int namespaceLimit = ReadLimit(options, Kuk0010BlankLinesOption.NAMESPACE_KEY, globalLimit);
+            int typeLimit = ReadLimit(options, Kuk0010BlankLinesOption.TYPE_KEY, globalLimit);
+            int memberBodyLimit = ReadLimit(options, Kuk0010BlankLinesOption.MEMBER_BODY_KEY, globalLimit);
+
+            if (globalLimit < 0 && namespaceLimit < 0 && typeLimit < 0 && memberBodyLimit < 0)
+            {
+                return;
+            }
+
+            int[] limits = new int[4];
+            limits[(int)BlankLineContext.Global] = globalLimit;
+            limits[(int)BlankLineContext.Namespace] = namespaceLimit;
+            limits[(int)BlankLineContext.Type] = typeLimit;
+            limits[(int)BlankLineContext.MemberBody] = memberBodyLimit;
+
+            SyntaxNode root = context.Tree.GetRoot(context.CancellationToken);
+
+            foreach (SyntaxToken token in root.DescendantTokens())
+            {
+                if (token.HasLeadingTrivia)
+                {
+                    AnalyzeLeadingTrivia(context, token, limits);
+                }
+            }
+        }
+
+        private static int ReadLimit(AnalyzerConfigOptions options, string key, int fallback)
+        {
+            if (options.TryGetValue(key, out string value)
+                && Kuk0010BlankLinesOption.TryParse(value, out int limit))
+            {
+                return limit;
+            }
+
+            return fallback;
+        }
+
+        private static void AnalyzeLeadingTrivia(SyntaxTreeAnalysisContext context, SyntaxToken token, int[] limits)
+        {
+            int blankLines = 0;
+            bool lineHasContent = false;
+
+            foreach (SyntaxTrivia trivia in token.LeadingTrivia)
+            {
+                if (trivia.IsKind(SyntaxKind.WhitespaceTrivia))
+                {
+                    continue;
+                }
+
+                if (trivia.IsKind(SyntaxKind.EndOfLineTrivia))
+                {
+                    if (lineHasContent)
+                    {
+                        lineHasContent = false;
+                    }
+                    else
+                    {
+                        blankLines++;
+                    }
+
+                    continue;
+                }
+
+                ReportIfExceeded(context, token, trivia.Span, blankLines, limits);
+
+                blankLines = 0;
+                lineHasContent = !EndsWithNewLine(trivia);
+            }
+
+            if (token.IsKind(SyntaxKind.EndOfFileToken))
+            {
+                blankLines--;
+            }
+
+            ReportIfExceeded(context, token, token.Span, blankLines, limits);
+        }
+
+        private static bool EndsWithNewLine(SyntaxTrivia trivia)
+        {
+            string text = trivia.ToFullString();
+
+            return text.EndsWith("\n", StringComparison.Ordinal)
+                || text.EndsWith("\r", StringComparison.Ordinal);
+        }
+
+        private static void ReportIfExceeded(
+            SyntaxTreeAnalysisContext context,
+            SyntaxToken token,
+            TextSpan span,
+            int blankLines,
+            int[] limits
+        )
+        {
+            if (blankLines <= 0)
+            {
+                return;
+            }
+
+            int limit = limits[(int)GetContext(token)];
+
+            if (limit < 0 || blankLines <= limit)
+            {
+                return;
+            }
+
+            context.ReportDiagnostic(
+                Diagnostic.Create(
+                    s_rule,
+                    Location.Create(context.Tree, span),
+                    blankLines,
+                    limit
+                )
+            );
+        }
+
+        private static BlankLineContext GetContext(SyntaxToken token)
+        {
+            if (token.IsKind(SyntaxKind.EndOfFileToken))
+            {
+                bool hasFileScopedNamespace = token.Parent is CompilationUnitSyntax unit
+                    && unit.Members.Any(m => m is FileScopedNamespaceDeclarationSyntax);
+
+                return hasFileScopedNamespace ? BlankLineContext.Namespace : BlankLineContext.Global;
+            }
+
+            SyntaxNode child = null;
+            SyntaxNode node = token.Parent;
+
+            while (node != null)
+            {
+                if (IsMemberBody(node, child))
+                {
+                    return BlankLineContext.MemberBody;
+                }
+
+                if (node is BaseTypeDeclarationSyntax typeDeclaration
+                    && IsInsideBraces(token, typeDeclaration.OpenBraceToken, typeDeclaration.CloseBraceToken))
+                {
+                    return BlankLineContext.Type;
+                }
+
+                if (node is NamespaceDeclarationSyntax namespaceDeclaration
+                    && IsInsideBraces(token, namespaceDeclaration.OpenBraceToken, namespaceDeclaration.CloseBraceToken))
+                {
+                    return BlankLineContext.Namespace;
+                }
+
+                if (node is FileScopedNamespaceDeclarationSyntax fileScopedNamespace
+                    && token.SpanStart > fileScopedNamespace.SemicolonToken.SpanStart)
+                {
+                    return BlankLineContext.Namespace;
+                }
+
+                child = node;
+                node = node.Parent;
+            }
+
+            return BlankLineContext.Global;
+        }
+
+        private static bool IsMemberBody(SyntaxNode node, SyntaxNode child)
+        {
+            if (node is ArrowExpressionClauseSyntax)
+            {
+                return true;
+            }
+
+            if (child == null)
+            {
+                return false;
+            }
+
+            if (node is BaseMethodDeclarationSyntax method)
+            {
+                return child == method.Body;
+            }
+
+            if (node is AccessorDeclarationSyntax accessor)
+            {
+                return child == accessor.Body;
+            }
+
+            if (node is LocalFunctionStatementSyntax localFunction)
+            {
+                return child == localFunction.Body;
+            }
+
+            if (node is AnonymousFunctionExpressionSyntax anonymousFunction)
+            {
+                return child == anonymousFunction.Body;
+            }
+
+            return false;
+        }
+
+        private static bool IsInsideBraces(SyntaxToken token, SyntaxToken openBrace, SyntaxToken closeBrace)
+        {
+            return !openBrace.IsKind(SyntaxKind.None)
+                && !closeBrace.IsKind(SyntaxKind.None)
+                && token.SpanStart > openBrace.SpanStart
+                && token.SpanStart <= closeBrace.SpanStart;
+        }
+    }
+}
