@@ -559,7 +559,21 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenOnlyGlobalLimitIsSetAndBlankLineIsAfterFileScopedNamespaceAsync()
+    public async Task ReportWhenOnlyGlobalLimitIsSetAndBlankLineIsAfterFileScopedNamespaceAsync()
+    {
+        string testCode = """
+            namespace Demo;
+
+            {|#0:class|} Test
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenGlobalLimitIsSetAndNamespaceLimitIsExplicitlyDisabledAndBlankLineIsAfterFileScopedNamespaceAsync()
     {
         string testCode = """
             namespace Demo;
@@ -569,7 +583,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 0);
+        await RunAsync(testCode, global: 0, nameSpace: -1);
     }
 
     // ---------- Type ----------
