@@ -53,5 +53,10 @@ namespace Kuker.Core.Contants
         /// KUK0009 - <c>Kuk0009DeclarationHeaderSeparationAnalyzer</c>.
         /// </summary>
         public const string KUK0009 = "KUK0009";
+
+        /// <summary>
+        /// KUK0010 - <c>Kuk0010BlankLineLimitAnalyzer</c>.
+        /// </summary>
+        public const string KUK0010 = "KUK0010";
     }
 }
