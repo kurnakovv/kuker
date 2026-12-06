@@ -1885,7 +1885,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     var a = 1;
 
 
-                    {|#0:#if|} DEBUG
+                    {|#0:#if DEBUG|}
                     var b = 2;
                     #endif
                 }
@@ -2003,7 +2003,6 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     {
         string testCode =
             "namespace Demo;\n" +
-            "\n" +
             "class Test\n" +
             "{\n" +
             "}\n" +
@@ -2017,7 +2016,6 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     {
         string testCode =
             "namespace Demo;\n" +
-            "\n" +
             "class Test\n" +
             "{\n" +
             "}\n" +
@@ -2562,22 +2560,22 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
             {|#0:using|} System.Linq;
 
-            namespace Demo
+            {|#1:namespace|} Demo
             {
 
-                {|#1:class|} Test
+                {|#2:class|} Test
                 {
 
-                    {|#2:public|} void Method()
+                    {|#3:public|} void Method()
                     {
 
-                        {|#3:var|} a = 1;
+                        {|#4:var|} a = 1;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 4);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 5);
     }
 
     [Fact]
