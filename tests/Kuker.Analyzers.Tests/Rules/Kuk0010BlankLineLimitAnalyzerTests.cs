@@ -1,0 +1,1273 @@
+// Copyright (c) 2026 kurnakovv
+// This file is licensed under the MIT License.
+// See the LICENSE file in the project root for full license information.
+
+using Kuker.Analyzers.Rules;
+using Kuker.Core.Contants;
+using Kuker.Core.Options;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Testing;
+using Microsoft.CodeAnalysis.Testing;
+
+namespace Kuker.Analyzers.Tests.Rules;
+
+public class Kuk0010BlankLineLimitAnalyzerTests
+{
+    // ---------- General ----------
+
+    [Fact]
+    public async Task NoReportWhenAllLimitsAreDefaultAsync()
+    {
+        string testCode = """
+            using System;
+
+
+
+            using System.Linq;
+
+
+
+            namespace Demo
+            {
+                class Test
+                {
+                    public void Method0()
+                    {
+
+
+
+                        var a = 1;
+
+
+
+                        var b = 2;
+                    }
+
+
+
+                    public void Method1()
+                    {
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode);
+    }
+
+    [Fact]
+    public async Task NoReportWhenThereAreNoBlankLinesAndLimitIsZeroAsync()
+    {
+        string testCode = """
+            using System;
+            using System.Linq;
+            namespace Demo
+            {
+                class Test
+                {
+                    public void Method0()
+                    {
+                        var a = 1;
+                        var b = 2;
+                    }
+                    public void Method1()
+                    {
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0);
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLinesEqualLimitAsync()
+    {
+        string testCode = """
+            using System;
+
+            using System.Linq;
+            """;
+
+        await RunAsync(testCode, global: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitByOneAsync()
+    {
+        string testCode = """
+            using System;
+
+
+            {|#0:using|} System.Linq;
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesContainOnlyWhitespaceAsync()
+    {
+        string testCode =
+            "using System;\n" +
+            "    \n" +
+            "\t\n" +
+            "{|#0:using|} System.Linq;";
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenWhitespaceOnlyLinesEqualLimitAsync()
+    {
+        string testCode =
+            "using System;\n" +
+            "    \n" +
+            "using System.Linq;";
+
+        await RunAsync(testCode, global: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenLimitIsExplicitlyDisabledAsync()
+    {
+        string testCode = """
+            using System;
+
+
+
+            using System.Linq;
+            """;
+
+        await RunAsync(testCode, global: -1);
+    }
+
+    [Fact]
+    public async Task ReportWhenLineEndingIsLineFeedAsync()
+    {
+        string testCode = "using System;\n\n\n{|#0:using|} System.Linq;";
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenLineEndingIsCarriageReturnLineFeedAsync()
+    {
+        string testCode = "using System;\r\n\r\n\r\n{|#0:using|} System.Linq;";
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreBeforeCommentAsync()
+    {
+        string testCode = """
+            using System;
+
+
+            {|#0:// Comment|}
+            using System.Linq;
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenCommentSeparatesBlankLinesAsync()
+    {
+        string testCode = """
+            using System;
+
+            // Comment
+
+            using System.Linq;
+            """;
+
+        await RunAsync(testCode, global: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreBeforePreprocessorDirectiveAsync()
+    {
+        string testCode = """
+            using System;
+
+
+            {|#0:#nullable enable|}
+            using System.Linq;
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportOnceWhenBlankLineGapIsLongAsync()
+    {
+        string testCode = """
+            using System;
+
+
+
+
+
+            {|#0:using|} System.Linq;
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1, messageArguments: [5, 1]);
+    }
+
+    [Fact]
+    public async Task ReportEachGapThatExceedsLimitAsync()
+    {
+        string testCode = """
+            using System;
+
+
+            {|#0:using|} System.Linq;
+
+            using System.Text;
+
+
+            {|#1:using|} System.IO;
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 2);
+    }
+
+    // ---------- Global ----------
+
+    [Fact]
+    public async Task ReportWhenGlobalLimitIsZeroAndBlankLineIsBetweenUsingsAsync()
+    {
+        string testCode = """
+            using System;
+
+            {|#0:using|} System.Linq;
+            """;
+
+        await RunAsync(testCode, global: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenGlobalLimitIsZeroAndBlankLineIsBetweenUsingAndNamespaceAsync()
+    {
+        string testCode = """
+            using System;
+
+            {|#0:namespace|} Demo
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreBetweenUsingAndFileScopedNamespaceAsync()
+    {
+        string testCode = """
+            using System;
+
+
+            {|#0:namespace|} Demo;
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreAtStartOfFileAsync()
+    {
+        string testCode = """
+
+
+            {|#0:using|} System;
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreBetweenTopLevelStatementsAsync()
+    {
+        string testCode = """
+            var a = 1;
+
+
+            {|#0:var|} b = 2;
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1, compilerDiagnostics: CompilerDiagnostics.None);
+    }
+
+    // ---------- Namespace ----------
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedNamespaceLimitBetweenTypesAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test0
+                {
+                }
+
+
+                {|#0:class|} Test1
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, nameSpace: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLinesEqualNamespaceLimitBetweenTypesAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test0
+                {
+                }
+
+                class Test1
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, nameSpace: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLineIsBetweenUsingInsideNamespaceAndTypeAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                using System;
+
+                {|#0:class|} Test
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, nameSpace: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedNamespaceLimitInFileScopedNamespaceAsync()
+    {
+        string testCode = """
+            namespace Demo;
+
+            class Test0
+            {
+            }
+
+
+            {|#0:class|} Test1
+            {
+            }
+            """;
+
+        await RunAsync(testCode, nameSpace: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenNestedNamespaceUsesNamespaceLimitInsteadOfGlobalAsync()
+    {
+        string testCode = """
+            namespace Outer
+            {
+                namespace Inner
+                {
+                    class Test0
+                    {
+                    }
+
+                    class Test1
+                    {
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLineIsBetweenNamespaceOpeningBraceAndFirstTypeAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+
+                {|#0:class|} Test
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, nameSpace: 0, expectedCount: 1);
+    }
+
+    // ---------- Type ----------
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedTypeLimitBetweenMembersAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method0()
+                {
+                }
+
+
+                {|#0:public|} void Method1()
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLinesEqualTypeLimitBetweenMembersAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method0()
+                {
+                }
+
+                public void Method1()
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLineIsBetweenTypeOpeningBraceAndFirstMemberAsync()
+    {
+        string testCode = """
+            class Test
+            {
+
+                {|#0:private|} int _value;
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLineIsBetweenLastMemberAndTypeClosingBraceAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                private int _value;
+
+            {|#0:}|}
+            """;
+
+        await RunAsync(testCode, type: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenNestedTypeUsesTypeLimitInsteadOfNamespaceAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Outer
+                {
+                    class Inner
+                    {
+                        private int _value0;
+
+                        private int _value1;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, nameSpace: 0, type: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenOnlyNamespaceLimitIsSetAndMembersHaveBlankLinesAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test
+                {
+                    private int _value0;
+
+
+
+                    private int _value1;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, nameSpace: 0);
+    }
+
+    [Theory]
+    [InlineData("class")]
+    [InlineData("struct")]
+    [InlineData("interface")]
+    [InlineData("record")]
+    [InlineData("record struct")]
+    public async Task ReportWhenBlankLinesExceedTypeLimitInEveryTypeKindAsync(string typeKeyword)
+    {
+        string testCode = $$"""
+            {{typeKeyword}} Test
+            {
+                int Value0 { get; }
+
+
+                {|#0:int|} Value1 { get; }
+            }
+            """;
+
+        await RunAsync(testCode, type: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedTypeLimitBetweenEnumMembersAsync()
+    {
+        string testCode = """
+            enum Test
+            {
+                A,
+
+
+                {|#0:B|},
+            }
+            """;
+
+        await RunAsync(testCode, type: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInFieldInitializerAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                private int _value = Sum(
+                    1,
+
+
+                    {|#0:2|}
+                );
+
+                private static int Sum(int a, int b) => a + b;
+            }
+            """;
+
+        await RunAsync(testCode, type: 1, memberBody: -1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLinesAreInFieldInitializerAndOnlyMemberBodyIsSetAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                private int _value = Sum(
+                    1,
+
+
+                    2
+                );
+
+                private static int Sum(int a, int b) => a + b;
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0);
+    }
+
+    // ---------- MemberBody ----------
+
+    [Fact]
+    public async Task ReportWhenBlankLineIsBetweenStatementsAndMemberBodyLimitIsZeroAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+                    {|#0:var|} b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedMemberBodyLimitAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+
+                    {|#0:var|} b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLinesEqualMemberBodyLimitAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+                    var b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLineIsBetweenMethodOpeningBraceAndFirstStatementAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+
+                    {|#0:var|} a = 1;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLineIsBetweenLastStatementAndMethodClosingBraceAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+                {|#0:}|}
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInConstructorBodyAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public Test()
+                {
+                    var a = 1;
+
+                    {|#0:var|} b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInDestructorBodyAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                ~Test()
+                {
+                    var a = 1;
+
+                    {|#0:var|} b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInPropertyAccessorBodyAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public int Value
+                {
+                    get
+                    {
+                        var a = 1;
+
+                        {|#0:return|} a;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInIndexerAccessorBodyAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public int this[int index]
+                {
+                    get
+                    {
+                        var a = index;
+
+                        {|#0:return|} a;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInOperatorBodyAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public static Test operator +(Test left, Test right)
+                {
+                    var a = left;
+
+                    {|#0:return|} a;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInLocalFunctionBodyAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    void Local()
+                    {
+                        var a = 1;
+
+                        {|#0:var|} b = 2;
+                    }
+
+                    {|#1:Local|}();
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 2);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInLambdaBodyAsync()
+    {
+        string testCode = """
+            using System;
+
+            class Test
+            {
+                public void Method()
+                {
+                    Action action = () =>
+                    {
+                        var a = 1;
+
+                        {|#0:var|} b = 2;
+                    };
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInNestedBlocksOfMemberBodyAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method(bool flag)
+                {
+                    if (flag)
+                    {
+                        try
+                        {
+                            var a = 1;
+
+                            {|#0:var|} b = 2;
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInObjectInitializerInsideMemberBodyAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public object Method()
+                {
+                    return new
+                    {
+                        A = 1,
+
+                        {|#0:B|} = 2,
+                    };
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInExpressionBodiedMemberAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public int Method() =>
+                    Sum(
+                        1,
+
+                        {|#0:2|}
+                    );
+
+                private static int Sum(int a, int b) => a + b;
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesAreInLambdaInsideFieldInitializerAsync()
+    {
+        string testCode = """
+            using System;
+
+            class Test
+            {
+                private Func<int> _factory = () =>
+                {
+                    var a = 1;
+
+                    {|#0:return|} a;
+                };
+            }
+            """;
+
+        await RunAsync(testCode, type: 5, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLinesAreInLambdaInsideFieldInitializerAndMemberBodyIsDisabledAsync()
+    {
+        string testCode = """
+            using System;
+
+            class Test
+            {
+                private Func<int> _factory = () =>
+                {
+                    var a = 1;
+
+                    return a;
+                };
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, memberBody: -1);
+    }
+
+    // ---------- Precedence and independence ----------
+
+    [Fact]
+    public async Task ReportOnlyInsideMemberBodyWhenTypeIsDisabledAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method0()
+                {
+                    var a = 1;
+
+                    {|#0:var|} b = 2;
+                }
+
+
+
+                public void Method1()
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: -1, memberBody: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportOnlyBetweenMembersWhenMemberBodyIsDisabledAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method0()
+                {
+                    var a = 1;
+
+
+
+                    var b = 2;
+                }
+
+                {|#0:public|} void Method1()
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, memberBody: -1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportOnlyOnGlobalWhenNamespaceIsDisabledAsync()
+    {
+        string testCode = """
+            using System;
+
+            {|#0:using|} System.Linq;
+
+            {|#1:namespace|} Demo
+            {
+                class Test0
+                {
+                }
+
+
+
+                class Test1
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: -1, expectedCount: 2);
+    }
+
+    [Fact]
+    public async Task UseMostSpecificContextWhenAllLimitsAreSetAsync()
+    {
+        string testCode = """
+            using System;
+
+            namespace Demo
+            {
+                class Test
+                {
+                    public void Method0()
+                    {
+                        var a = 1;
+
+
+                        {|#0:var|} b = 2;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, nameSpace: 5, type: 5, memberBody: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportDocumentExampleWhenConfiguredAsync()
+    {
+        string testCode = """
+            using System;
+
+
+            {|#0:using|} System.Linq;
+
+            namespace Demo
+            {
+                interface IFormatter
+                {
+                    string Format(string text);
+                }
+
+
+                {|#1:class|} Formatter : IFormatter
+                {
+                    public string Format(string text)
+                    {
+                        return text.Trim();
+                    }
+
+
+                    {|#2:public|} string FormatUpper(string text)
+                    {
+                        return text.ToUpperInvariant();
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 1, nameSpace: 1, type: 1, memberBody: 0, expectedCount: 3);
+    }
+
+    [Fact]
+    public async Task NoReportForDocumentExampleWhenAllLimitsAreDisabledAsync()
+    {
+        string testCode = """
+            using System;
+
+
+            using System.Linq;
+
+            namespace Demo
+            {
+                interface IFormatter
+                {
+                    string Format(string text);
+                }
+
+
+                class Formatter : IFormatter
+                {
+                    public string Format(string text)
+                    {
+                        return text.Trim();
+                    }
+
+
+                    public string FormatUpper(string text)
+                    {
+                        return text.ToUpperInvariant();
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: -1, nameSpace: -1, type: -1, memberBody: -1);
+    }
+
+    // ---------- Message ----------
+
+    [Fact]
+    public async Task ReportMessageContainsActualBlankLinesAndLimitAsync()
+    {
+        string testCode = """
+            using System;
+
+
+
+            {|#0:using|} System.Linq;
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1, messageArguments: [3, 1]);
+    }
+
+    // ---------- Configuration ----------
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("-2")]
+    [InlineData("")]
+    [InlineData("1.5")]
+    public async Task NoReportWhenConfiguredValueIsInvalidAsync(string value)
+    {
+        string testCode = """
+            using System;
+
+
+
+            using System.Linq;
+            """;
+
+        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.GLOBAL_KEY} = {value}");
+    }
+
+    [Fact]
+    public async Task ApplyDifferentLimitsForDifferentEditorConfigSectionsAsync()
+    {
+        string testCode = """
+            using System;
+
+
+            {|#0:using|} System.Linq;
+            """;
+
+        string config = $$"""
+            {{Kuk0010BlankLinesOption.GLOBAL_KEY}} = 3
+
+            [Test0.cs]
+            {{Kuk0010BlankLinesOption.GLOBAL_KEY}} = 1
+            """;
+
+        await RunWithConfigAsync(testCode, config, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenEditorConfigSectionDoesNotMatchFileAsync()
+    {
+        string testCode = """
+            using System;
+
+
+
+            using System.Linq;
+            """;
+
+        string config = $$"""
+            [Other.cs]
+            {{Kuk0010BlankLinesOption.GLOBAL_KEY}} = 0
+            """;
+
+        await RunWithConfigAsync(testCode, config);
+    }
+
+    private static async Task RunAsync(
+        string testCode,
+        int? global = null,
+        int? nameSpace = null,
+        int? type = null,
+        int? memberBody = null,
+        int expectedCount = 0,
+        object[]? messageArguments = null,
+        CompilerDiagnostics? compilerDiagnostics = null
+    )
+    {
+        List<string> lines = [];
+
+        if (global.HasValue)
+        {
+            lines.Add($"{Kuk0010BlankLinesOption.GLOBAL_KEY} = {global.Value}");
+        }
+
+        if (nameSpace.HasValue)
+        {
+            lines.Add($"{Kuk0010BlankLinesOption.NAMESPACE_KEY} = {nameSpace.Value}");
+        }
+
+        if (type.HasValue)
+        {
+            lines.Add($"{Kuk0010BlankLinesOption.TYPE_KEY} = {type.Value}");
+        }
+
+        if (memberBody.HasValue)
+        {
+            lines.Add($"{Kuk0010BlankLinesOption.MEMBER_BODY_KEY} = {memberBody.Value}");
+        }
+
+        await RunWithConfigAsync(
+            testCode,
+            string.Join(Environment.NewLine, lines),
+            expectedCount,
+            messageArguments,
+            compilerDiagnostics
+        );
+    }
+
+    private static async Task RunWithConfigAsync(
+        string testCode,
+        string configBody,
+        int expectedCount = 0,
+        object[]? messageArguments = null,
+        CompilerDiagnostics? compilerDiagnostics = null
+    )
+    {
+        CSharpAnalyzerTest<Kuk0010BlankLineLimitAnalyzer, DefaultVerifier> test = new()
+        {
+            TestCode = testCode,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        };
+
+        if (compilerDiagnostics.HasValue)
+        {
+            test.CompilerDiagnostics = compilerDiagnostics.Value;
+        }
+
+        test.TestState.AnalyzerConfigFiles.Add((
+            "/.editorconfig",
+            $"root = true{Environment.NewLine}{Environment.NewLine}[*.cs]{Environment.NewLine}{configBody}"
+        ));
+
+        for (int i = 0; i < expectedCount; i++)
+        {
+            DiagnosticResult expected = new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
+                .WithLocation(i);
+
+            if (messageArguments != null)
+            {
+                expected = expected.WithArguments(messageArguments);
+            }
+
+            test.ExpectedDiagnostics.Add(expected);
+        }
+
+        await test.RunAsync();
+    }
+}
