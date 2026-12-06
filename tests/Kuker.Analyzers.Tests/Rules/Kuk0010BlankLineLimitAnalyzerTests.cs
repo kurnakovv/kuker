@@ -1069,9 +1069,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
                     {|#2:public|} string FormatUpper(string text)
                     {
+                        // To upper
 
-                        {|#3:// Convert to upper case|}
-                        return text.ToUpperInvariant();
+                        {|#3:return|} text.ToUpperInvariant();
                     }
                 }
             }
@@ -1104,7 +1104,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
                     public string FormatUpper(string text)
                     {
-                        // Convert to upper case
+                        // To upper
                         return text.ToUpperInvariant();
                     }
                 }
