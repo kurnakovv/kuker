@@ -1069,13 +1069,49 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
                     {|#2:public|} string FormatUpper(string text)
                     {
+
+                        {|#3:// Convert to upper case|}
                         return text.ToUpperInvariant();
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 1, nameSpace: 1, type: 1, memberBody: 0, expectedCount: 3);
+        await RunAsync(testCode, global: 1, nameSpace: 1, type: 1, memberBody: 0, expectedCount: 4);
+    }
+
+    [Fact]
+    public async Task NoReportForDocumentExampleWhenCodeIsWrittenCorrectlyAsync()
+    {
+        string testCode = """
+            using System;
+
+            using System.Linq;
+
+            namespace Demo
+            {
+                interface IFormatter
+                {
+                    string Format(string text);
+                }
+
+                class Formatter : IFormatter
+                {
+                    public string Format(string text)
+                    {
+                        return text.Trim();
+                    }
+
+                    public string FormatUpper(string text)
+                    {
+                        // Convert to upper case
+                        return text.ToUpperInvariant();
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 1, nameSpace: 1, type: 1, memberBody: 0);
     }
 
     [Fact]
