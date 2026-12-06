@@ -2137,6 +2137,343 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         await RunAsync(testCode, global: 1, expectedCount: 1, messageArguments: [3, 1]);
     }
 
+    // ---------- Inheritance from global ----------
+
+    [Fact]
+    public async Task ReportWhenNamespaceLimitIsNotSetAndInheritsGlobalLimitAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test0
+                {
+                }
+
+
+                {|#0:class|} Test1
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenTypeLimitIsNotSetAndInheritsGlobalLimitAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                private int _a = 1;
+
+
+                {|#0:private|} int _b = 2;
+            }
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenMemberBodyLimitIsNotSetAndInheritsGlobalLimitAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+
+                    {|#0:var|} b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenNamespaceLimitIsExplicitlyDisabledAndGlobalLimitIsSetAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test0
+                {
+                }
+
+
+                class Test1
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: -1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenTypeLimitIsExplicitlyDisabledAndGlobalLimitIsSetAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                private int _a = 1;
+
+
+                private int _b = 2;
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, type: -1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenMemberBodyLimitIsExplicitlyDisabledAndGlobalLimitIsSetAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+
+                    var b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, memberBody: -1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenTypeLimitDoesNotInheritNamespaceLimitAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                private int _a = 1;
+
+
+                private int _b = 2;
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, nameSpace: 0);
+    }
+
+    [Fact]
+    public async Task NoReportWhenMemberBodyLimitDoesNotInheritTypeLimitAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+
+                    var b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, type: 0);
+    }
+
+    [Fact]
+    public async Task NoReportWhenTypeLimitDoesNotInheritMemberBodyLimitAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                private int _a = 1;
+
+
+                private int _b = 2;
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, memberBody: 0);
+    }
+
+    [Fact]
+    public async Task NoReportWhenNamespaceLimitDoesNotInheritTypeLimitAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test0
+                {
+                }
+
+
+                class Test1
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, type: 0);
+    }
+
+    [Fact]
+    public async Task NoReportWhenExplicitTypeLimitIsHigherThanGlobalLimitAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                private int _a = 1;
+
+
+                private int _b = 2;
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, type: 2);
+    }
+
+    [Fact]
+    public async Task ReportWhenExplicitTypeLimitIsLowerThanGlobalLimitAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                private int _a = 1;
+
+
+                {|#0:private|} int _b = 2;
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, type: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenGlobalLimitIsNotSetAndContextKeyIsNotSetAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test0
+                {
+                    private int _a = 1;
+
+
+
+                    private int _b = 2;
+
+                    public void Method()
+                    {
+                        var a = 1;
+
+
+
+                        var b = 2;
+                    }
+                }
+
+
+
+                class Test1
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("-2")]
+    [InlineData("")]
+    [InlineData("1.5")]
+    public async Task ReportWhenNamespaceLimitIsInvalidAndFallsBackToGlobalLimitAsync(string value)
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test0
+                {
+                }
+
+
+                {|#0:class|} Test1
+                {
+                }
+            }
+            """;
+
+        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.NAMESPACE_KEY, value), expectedCount: 1);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("-2")]
+    [InlineData("")]
+    [InlineData("1.5")]
+    public async Task ReportWhenTypeLimitIsInvalidAndFallsBackToGlobalLimitAsync(string value)
+    {
+        string testCode = """
+            class Test
+            {
+                private int _a = 1;
+
+
+                {|#0:private|} int _b = 2;
+            }
+            """;
+
+        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.TYPE_KEY, value), expectedCount: 1);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("-2")]
+    [InlineData("")]
+    [InlineData("1.5")]
+    public async Task ReportWhenMemberBodyLimitIsInvalidAndFallsBackToGlobalLimitAsync(string value)
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+
+                    {|#0:var|} b = 2;
+                }
+            }
+            """;
+
+        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.MEMBER_BODY_KEY, value), expectedCount: 1);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("-2")]
+    [InlineData("")]
+    public async Task NoReportWhenContextLimitIsInvalidAndGlobalLimitIsNotSetAsync(string value)
+    {
+        string testCode = """
+            class Test
+            {
+                private int _a = 1;
+
+
+
+                private int _b = 2;
+            }
+            """;
+
+        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.TYPE_KEY} = {value}");
+    }
+
     // ---------- Configuration ----------
 
     [Theory]
@@ -2294,6 +2631,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             """;
 
         await RunAsync(testCode, global: int.MaxValue);
+    }
+
+    private static string CreateConfig(int global, string key, string value)
+    {
+        return $"{Kuk0010BlankLinesOption.GLOBAL_KEY} = {global}{Environment.NewLine}{key} = {value}";
     }
 
     private static async Task RunAsync(

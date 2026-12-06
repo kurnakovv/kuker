@@ -35,20 +35,22 @@ namespace Kuker.Core.Options
         public const int DISABLED = -1;
 
         /// <summary>
-        /// Parse option value.
+        /// Try to parse option value.
         /// </summary>
         /// <param name="value">Raw config value.</param>
-        /// <returns>Configured limit; <see cref="DISABLED"/> when missing or invalid.</returns>
-        public static int Parse(string value)
+        /// <param name="limit">Parsed limit; <see cref="DISABLED"/> or a non-negative number.</param>
+        /// <returns>True when value is valid; otherwise false (missing, not a number or less than -1).</returns>
+        public static bool TryParse(string value, out int limit)
         {
             if (value != null
-                && int.TryParse(value.Trim(), out int limit)
-                && limit >= 0)
+                && int.TryParse(value.Trim(), out limit)
+                && limit >= DISABLED)
             {
-                return limit;
+                return true;
             }
 
-            return DISABLED;
+            limit = DISABLED;
+            return false;
         }
     }
 }
