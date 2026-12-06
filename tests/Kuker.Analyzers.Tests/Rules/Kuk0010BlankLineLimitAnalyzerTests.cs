@@ -415,6 +415,163 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         await RunAsync(testCode, nameSpace: 0, expectedCount: 1);
     }
 
+    // ---------- File-scoped namespace ----------
+
+    [Fact]
+    public async Task ReportWhenBlankLineIsBetweenUsingAndTypeInFileScopedNamespaceAsync()
+    {
+        string testCode = """
+            namespace Demo;
+
+            {|#0:using|} System;
+
+            {|#1:class|} Test
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, nameSpace: 0, expectedCount: 2);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLineIsBetweenFileScopedNamespaceAndFirstTypeAsync()
+    {
+        string testCode = """
+            namespace Demo;
+
+            {|#0:class|} Test
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, nameSpace: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenFileScopedNamespaceUsesNamespaceLimitInsteadOfGlobalAsync()
+    {
+        string testCode = """
+            namespace Demo;
+
+            class Test0
+            {
+            }
+
+
+            class Test1
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: 2);
+    }
+
+    [Fact]
+    public async Task ReportWhenFileScopedNamespaceLimitIsExceededAndGlobalLimitIsHigherAsync()
+    {
+        string testCode = """
+            namespace Demo;
+
+            class Test0
+            {
+            }
+
+
+            {|#0:class|} Test1
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, nameSpace: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenFileScopedNamespaceLimitIsDisabledAndGlobalLimitIsZeroAsync()
+    {
+        string testCode = """
+            namespace Demo;
+
+            class Test0
+            {
+            }
+
+
+            class Test1
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: -1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenFileScopedNamespaceMembersUseTypeLimitInsteadOfNamespaceAsync()
+    {
+        string testCode = """
+            namespace Demo;
+            class Test
+            {
+                private int _a = 1;
+
+
+                private int _b = 2;
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 2);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedMemberBodyLimitInsideFileScopedNamespaceAsync()
+    {
+        string testCode = """
+            namespace Demo;
+
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+
+                    {|#0:var|} b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, nameSpace: 5, type: 5, memberBody: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLineIsBetweenUsingAndFileScopedNamespaceDeclarationAsync()
+    {
+        string testCode = """
+            using System;
+
+            {|#0:namespace|} Demo;
+
+            class Test
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: 5, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenOnlyGlobalLimitIsSetAndBlankLineIsAfterFileScopedNamespaceAsync()
+    {
+        string testCode = """
+            namespace Demo;
+
+            class Test
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: 0);
+    }
+
     // ---------- Type ----------
 
     [Fact]
