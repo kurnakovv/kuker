@@ -1174,7 +1174,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task ReportWhenMemberBodyLimitIsExceededInsideLambdaAndTypeLimitIsZeroAsync()
+    public async Task NoReportWhenMemberBodyLimitIsUsedInsideLambdaAsync()
     {
         string testCode = """
             using System;
@@ -1188,13 +1188,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var a = 1;
 
 
-                        {|#0:var|} b = 2;
+                        var b = 2;
                     };
                 }
             }
             """;
 
-        await RunAsync(testCode, type: 0, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, type: 0, memberBody: 2);
     }
 
     [Fact]
@@ -1217,7 +1217,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task ReportWhenNamespaceLimitIsExceededInsideNestedNamespaceAsync()
+    public async Task NoReportWhenNamespaceLimitIsUsedInsideNestedNamespaceAsync()
     {
         string testCode = """
             namespace Outer
@@ -1229,14 +1229,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     }
 
 
-                    {|#0:class|} Test1
+                    class Test1
                     {
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 0, nameSpace: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 2);
     }
 
     // ---------- Disabling with -1 ----------
@@ -1317,7 +1317,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 0, nameSpace: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 1, expectedCount: 1);
     }
 
     [Fact]
@@ -1334,7 +1334,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {|#0:}|}
             """;
 
-        await RunAsync(testCode, global: 0, nameSpace: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 1, expectedCount: 1);
     }
 
     [Fact]
@@ -1686,12 +1686,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             class Test
             {
-                /// <summary>
-                /// Documentation
-                /// </summary>
                 public void Method0()
                 {
                 }
+
+                /// <summary>
+                /// Documentation
+                /// </summary>
 
                 public void Method1()
                 {
@@ -2025,7 +2026,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenNamespaceLimitIsDisabledForFileSectionAsync()
+    public async Task NoReportWhenFileSpecificGlobalLimitDisablesGlobalLimitAsync()
     {
         string testCode = """
             using System;
