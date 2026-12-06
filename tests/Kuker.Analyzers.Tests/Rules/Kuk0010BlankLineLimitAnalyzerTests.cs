@@ -1150,6 +1150,599 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         await RunAsync(testCode, global: -1, nameSpace: -1, type: -1, memberBody: -1);
     }
 
+    // ---------- Context priority inside nested constructs ----------
+
+    [Fact]
+    public async Task NoReportWhenMemberBodyLimitIsUsedInsideNestedBlocksAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    if (true)
+                    {
+
+
+                        var value = 1;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, memberBody: 2);
+    }
+
+    [Fact]
+    public async Task ReportWhenMemberBodyLimitIsExceededInsideLambdaAndTypeLimitIsZeroAsync()
+    {
+        string testCode = """
+            using System;
+
+            class Test
+            {
+                public void Method()
+                {
+                    Action action = () =>
+                    {
+                        var a = 1;
+
+
+                        {|#0:var|} b = 2;
+                    };
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, memberBody: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenNestedTypeContainsTooManyBlankLinesAsync()
+    {
+        string testCode = """
+            class Outer
+            {
+                class Inner
+                {
+                    private int _a = 1;
+
+
+                    {|#0:private|} int _b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenNamespaceLimitIsExceededInsideNestedNamespaceAsync()
+    {
+        string testCode = """
+            namespace Outer
+            {
+                namespace Inner
+                {
+                    class Test0
+                    {
+                    }
+
+
+                    {|#0:class|} Test1
+                    {
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: 1, expectedCount: 1);
+    }
+
+    // ---------- Disabling with -1 ----------
+
+    [Fact]
+    public async Task NoReportWhenMemberBodyLimitIsDisabledInsideNestedBlocksAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    if (true)
+                    {
+                        var a = 1;
+
+
+
+                        var b = 2;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, memberBody: -1);
+    }
+
+    [Fact]
+    public async Task ReportWhenGlobalLimitIsExceededAndTypeLimitIsDisabledAsync()
+    {
+        string testCode = """
+            using System;
+
+
+            {|#0:using|} System.Linq;
+
+            class Test
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: 1, type: -1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenNamespaceLimitIsDisabledAndGlobalLimitIsZeroAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test0
+                {
+                }
+
+
+                class Test1
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: -1);
+    }
+
+    // ---------- Context boundaries ----------
+
+    [Fact]
+    public async Task ReportWhenNamespaceLimitIsExceededBeforeFirstTypeAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+
+
+                {|#0:class|} Test
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenNamespaceLimitIsExceededAfterLastTypeAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test
+                {
+                }
+
+
+            {|#0:}|}
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenMemberBodyLimitIsExceededBeforeNestedBlockClosingBraceAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    if (true)
+                    {
+                        var a = 1;
+
+
+                    {|#0:}|}
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, memberBody: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenNamespaceLimitIsExceededBetweenTypesAndOtherLimitsAreHigherAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test0
+                {
+                }
+
+
+                {|#0:class|} Test1
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 5, nameSpace: 1, type: 5, expectedCount: 1);
+    }
+
+    // ---------- Statement constructs ----------
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitBetweenSwitchSectionsAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method(int value)
+                {
+                    switch (value)
+                    {
+                        case 0:
+                            break;
+
+
+                        {|#0:case|} 1:
+                            break;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitBetweenStatementsInsideSwitchSectionAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method(int value)
+                {
+                    switch (value)
+                    {
+                        case 0:
+                            value++;
+
+
+                            {|#0:value|}--;
+                            break;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitBetweenTryStatementsAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    try
+                    {
+                        DoSomething();
+
+
+                        {|#0:DoSomethingElse|}();
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                private void DoSomething()
+                {
+                }
+
+                private void DoSomethingElse()
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitInsideCatchAndFinallyBlocksAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    try
+                    {
+                    }
+                    catch
+                    {
+                        var a = 1;
+
+
+                        {|#0:var|} b = 2;
+                    }
+                    finally
+                    {
+                        var c = 1;
+
+
+                        {|#1:var|} d = 2;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 2);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitInsideLoopsAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    while (true)
+                    {
+                        var a = 1;
+
+
+                        {|#0:var|} b = 2;
+                    }
+
+                    for (int i = 0; i < 1; i++)
+                    {
+                        var c = 1;
+
+
+                        {|#1:var|} d = 2;
+                    }
+
+                    do
+                    {
+                        var e = 1;
+
+
+                        {|#2:var|} f = 2;
+                    }
+                    while (true);
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 3);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitInsideUsingAndLockStatementsAsync()
+    {
+        string testCode = """
+            using System.IO;
+
+            class Test
+            {
+                public void Method()
+                {
+                    using (var stream = new MemoryStream())
+                    {
+                        var a = 1;
+
+
+                        {|#0:var|} b = 2;
+                    }
+
+                    lock (new object())
+                    {
+                        var c = 1;
+
+
+                        {|#1:var|} d = 2;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 2);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitInsideCheckedAndUncheckedBlocksAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    checked
+                    {
+                        var a = 1;
+
+
+                        {|#0:var|} b = 2;
+                    }
+
+                    unchecked
+                    {
+                        var c = 1;
+
+
+                        {|#1:var|} d = 2;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 2);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitInsideSetAndInitAccessorsAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                private int _value;
+
+                public int Value
+                {
+                    set
+                    {
+                        var a = 1;
+
+
+                        {|#0:_value|} = a;
+                    }
+                }
+
+                public int Other
+                {
+                    init
+                    {
+                        var b = 1;
+
+
+                        {|#1:_value|} = b;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 2);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitInsideAsyncLambdaAsync()
+    {
+        string testCode = """
+            using System;
+            using System.Threading.Tasks;
+
+            class Test
+            {
+                public void Method()
+                {
+                    Func<Task> action = async () =>
+                    {
+                        var a = 1;
+
+
+                        {|#0:await|} Task.Delay(a);
+                    };
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitInsideAnonymousMethodAsync()
+    {
+        string testCode = """
+            using System;
+
+            class Test
+            {
+                public void Method()
+                {
+                    Action action = delegate
+                    {
+                        var a = 1;
+
+
+                        {|#0:var|} b = 2;
+                    };
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+    }
+
+    // ---------- Comments and directives ----------
+
+    [Fact]
+    public async Task NoReportWhenDocumentationCommentSeparatesBlankLinesAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                /// <summary>
+                /// Documentation
+                /// </summary>
+                public void Method0()
+                {
+                }
+
+                public void Method1()
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLinesExceedLimitBeforeIfDirectiveInsideMemberBodyAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+
+                    {|#0:#if|} DEBUG
+                    var b = 2;
+                    #endif
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenCommentSeparatesBlankLinesInsideMemberBodyAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+                    // Explanation
+
+                    var b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 1);
+    }
+
     // ---------- End of file ----------
 
     [Fact]
@@ -1429,6 +2022,106 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             """;
 
         await RunWithConfigAsync(testCode, config);
+    }
+
+    [Fact]
+    public async Task NoReportWhenNamespaceLimitIsDisabledForFileSectionAsync()
+    {
+        string testCode = """
+            using System;
+
+
+
+            using System.Linq;
+            """;
+
+        string config = $$"""
+            {{Kuk0010BlankLinesOption.GLOBAL_KEY}} = 0
+
+            [Test0.cs]
+            {{Kuk0010BlankLinesOption.GLOBAL_KEY}} = -1
+            """;
+
+        await RunWithConfigAsync(testCode, config);
+    }
+
+    [Fact]
+    public async Task ReportWhenLimitIsZeroForEachKeyAsync()
+    {
+        string testCode = """
+            using System;
+
+            {|#0:using|} System.Linq;
+
+            namespace Demo
+            {
+
+                {|#1:class|} Test
+                {
+
+                    {|#2:public|} void Method()
+                    {
+
+                        {|#3:var|} a = 1;
+                    }
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 4);
+    }
+
+    [Fact]
+    public async Task NoReportWhenOtherKeysAreMissingAsync()
+    {
+        string testCode = """
+            using System;
+
+
+
+            using System.Linq;
+
+            class Test
+            {
+                public void Method()
+                {
+                    var a = 1;
+
+
+
+                    var b = 2;
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 0);
+    }
+
+    [Fact]
+    public async Task ReportWhenConfiguredValueHasSurroundingWhitespaceAsync()
+    {
+        string testCode = """
+            using System;
+
+
+            {|#0:using|} System.Linq;
+            """;
+
+        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.GLOBAL_KEY} =    1   ", expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenConfiguredValueIsVeryLargeAsync()
+    {
+        string testCode = """
+            using System;
+
+
+
+            using System.Linq;
+            """;
+
+        await RunAsync(testCode, global: int.MaxValue);
     }
 
     private static async Task RunAsync(
