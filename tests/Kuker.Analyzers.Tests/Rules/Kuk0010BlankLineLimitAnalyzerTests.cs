@@ -2907,10 +2907,27 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
     private static bool IsMemberBody(SyntaxNode node, SyntaxNode child)
     {
-        return (node is BaseMethodDeclarationSyntax method && child == method.Body)
-            || (node is AccessorDeclarationSyntax accessor && child == accessor.Body)
-            || (node is LocalFunctionStatementSyntax localFunction && child == localFunction.Body)
-            || (node is AnonymousFunctionExpressionSyntax anonymousFunction && child == anonymousFunction.Body);
+        if (node is BaseMethodDeclarationSyntax method && child == method.Body)
+        {
+            return true;
+        }
+
+        if (node is AccessorDeclarationSyntax accessor && child == accessor.Body)
+        {
+            return true;
+        }
+
+        if (node is LocalFunctionStatementSyntax localFunction && child == localFunction.Body)
+        {
+            return true;
+        }
+
+        if (node is AnonymousFunctionExpressionSyntax anonymousFunction && child == anonymousFunction.Body)
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private static bool IsInsideBraces(
