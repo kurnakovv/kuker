@@ -173,10 +173,15 @@ namespace Kuker.Analyzers.Rules
                 return;
             }
 
+            ImmutableDictionary<string, string> properties = ImmutableDictionary<string, string>.Empty
+                .Add("BlankLineCount", blankLines.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                .Add("Limit", limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
             context.ReportDiagnostic(
                 Diagnostic.Create(
                     s_rule,
                     Location.Create(context.Tree, span),
+                    properties,
                     blankLines,
                     limit
                 )
