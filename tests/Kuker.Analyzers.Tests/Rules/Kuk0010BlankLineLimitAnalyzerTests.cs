@@ -2,10 +2,10 @@
 // This file is licensed under the MIT License.
 // See the LICENSE file in the project root for full license information.
 
-using Kuker.Analyzers.Rules;
-using Kuker.Core.Contants;
 using System.Text;
 using System.Text.RegularExpressions;
+using Kuker.Analyzers.Rules;
+using Kuker.Core.Contants;
 using Kuker.Core.Options;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
