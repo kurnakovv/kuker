@@ -4,7 +4,6 @@
 
 using System.Collections.Immutable;
 using System.Composition;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Kuker.Core.Contants;
@@ -22,8 +21,6 @@ namespace Kuker.CodeFixes.CodeFixProviders
     public class Kuk0010BlankLineLimitCodeFixProvider : CodeFixProvider
     {
         private const string TITLE = "Remove excess blank lines";
-        private const string BLANK_LINE_COUNT_PROPERTY = "BlankLineCount";
-        private const string LIMIT_PROPERTY = "Limit";
 
         /// <summary>
         /// FixableDiagnosticIds.
@@ -47,16 +44,19 @@ namespace Kuker.CodeFixes.CodeFixProviders
         public sealed override async Task RegisterCodeFixesAsync(CodeFixContext context)
         {
             Diagnostic diagnostic = context.Diagnostics.First();
-            if (!TryGetRemovalCount(diagnostic, out int removalCount))
+            Location location = diagnostic.Location;
+            if (!location.IsInSource || location.SourceSpan.IsEmpty)
             {
                 return;
             }
 
             SourceText text = await context.Document.GetTextAsync(context.CancellationToken).ConfigureAwait(false);
-            if (!TryGetRemovalSpan(text, diagnostic.Location, removalCount, out TextSpan removalSpan))
+            if (location.SourceSpan.End > text.Length)
             {
                 return;
             }
+
+            TextSpan removalSpan = location.SourceSpan;
 
             context.RegisterCodeFix(
                 CodeAction.Create(
@@ -70,63 +70,6 @@ namespace Kuker.CodeFixes.CodeFixProviders
                 ),
                 diagnostic
             );
-        }
-
-        private static bool TryGetRemovalCount(Diagnostic diagnostic, out int removalCount)
-        {
-            removalCount = 0;
-
-            if (!diagnostic.Properties.TryGetValue(BLANK_LINE_COUNT_PROPERTY, out string blankLineCountValue)
-                || !int.TryParse(blankLineCountValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int blankLineCount)
-                || !diagnostic.Properties.TryGetValue(LIMIT_PROPERTY, out string limitValue)
-                || !int.TryParse(limitValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int limit)
-                || limit < 0
-                || blankLineCount <= limit)
-            {
-                return false;
-            }
-
-            removalCount = blankLineCount - limit;
-            return true;
-        }
-
-        private static bool TryGetRemovalSpan(SourceText text, Location location, int removalCount, out TextSpan removalSpan)
-        {
-            removalSpan = default;
-
-            if (location == Location.None || location.SourceSpan.Start > text.Length)
-            {
-                return false;
-            }
-
-            int lineNumber = text.Lines.GetLineFromPosition(location.SourceSpan.Start).LineNumber;
-            int firstBlankLineNumber = lineNumber;
-
-            while (firstBlankLineNumber > 0)
-            {
-                TextLine line = text.Lines[firstBlankLineNumber - 1];
-                if (!string.IsNullOrWhiteSpace(text.ToString(line.Span)))
-                {
-                    break;
-                }
-
-                firstBlankLineNumber--;
-            }
-
-            if (lineNumber - firstBlankLineNumber < removalCount)
-            {
-                return false;
-            }
-
-            TextLine firstLineToRemove = text.Lines[firstBlankLineNumber];
-            TextLine lastLineToRemove = text.Lines[firstBlankLineNumber + removalCount - 1];
-            if (lastLineToRemove.EndIncludingLineBreak == lastLineToRemove.End)
-            {
-                return false;
-            }
-
-            removalSpan = TextSpan.FromBounds(firstLineToRemove.Start, lastLineToRemove.EndIncludingLineBreak);
-            return true;
         }
     }
 }

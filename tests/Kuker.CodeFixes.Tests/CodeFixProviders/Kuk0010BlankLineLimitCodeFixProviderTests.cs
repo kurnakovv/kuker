@@ -20,8 +20,8 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
         string testCode = """
             using System;
 
-
-            {|#0:using|} System.Linq;
+            {|#0:
+            |}using System.Linq;
             """;
 
         string fixedCode = """
@@ -36,7 +36,7 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
     [Fact]
     public async Task CodeFixRemovesWhitespaceOnlyLinesWithinTypeAsync()
     {
-        string testCode = "class Test\n{\n    int first;\n \t\n    \n    {|#0:int|} second;\n}";
+        string testCode = "class Test\n{\n    int first;\n{|#0: \t\n    \n|}    int second;\n}";
         string fixedCode = "class Test\n{\n    int first;\n    int second;\n}";
 
         await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.TYPE_KEY, 0);
@@ -50,9 +50,8 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
             "class Test\n" +
             "{\n" +
             "}\n" +
-            "\n" +
-            "\n" +
-            "{|#0:|}";
+            "{|#0:\n|}" +
+            "\n";
 
         string fixedCode =
             "namespace Demo;\n" +
@@ -69,13 +68,13 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
     {
         string testCode = """
             using System;
-
-            {|#0:using|} System.Linq;
+            {|#0:
+            |}using System.Linq;
             class Test
             {
                 int first;
-
-                {|#1:int|} second;
+            {|#1:
+            |}    int second;
             }
             """;
 

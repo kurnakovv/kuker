@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Kuker.Analyzers.Constants;
@@ -109,6 +110,8 @@ namespace Kuker.Analyzers.Rules
         {
             int blankLines = 0;
             bool lineHasContent = false;
+            List<TextSpan> blankLineSpans = new List<TextSpan>();
+            SourceText sourceText = context.Tree.GetText(context.CancellationToken);
 
             foreach (SyntaxTrivia trivia in token.LeadingTrivia)
             {
@@ -126,23 +129,27 @@ namespace Kuker.Analyzers.Rules
                     else
                     {
                         blankLines++;
+                        TextLine blankLine = sourceText.Lines.GetLineFromPosition(trivia.SpanStart);
+                        blankLineSpans.Add(TextSpan.FromBounds(blankLine.Start, blankLine.EndIncludingLineBreak));
                     }
 
                     continue;
                 }
 
-                ReportIfExceeded(context, token, trivia.Span, blankLines, limits);
+                ReportIfExceeded(context, token, blankLines, blankLineSpans, limits);
 
                 blankLines = 0;
+                blankLineSpans.Clear();
                 lineHasContent = !EndsWithNewLine(trivia);
             }
 
-            if (token.IsKind(SyntaxKind.EndOfFileToken))
+            if (token.IsKind(SyntaxKind.EndOfFileToken) && blankLines > 0)
             {
                 blankLines--;
+                blankLineSpans.RemoveAt(blankLineSpans.Count - 1);
             }
 
-            ReportIfExceeded(context, token, token.Span, blankLines, limits);
+            ReportIfExceeded(context, token, blankLines, blankLineSpans, limits);
         }
 
         private static bool EndsWithNewLine(SyntaxTrivia trivia)
@@ -156,8 +163,8 @@ namespace Kuker.Analyzers.Rules
         private static void ReportIfExceeded(
             SyntaxTreeAnalysisContext context,
             SyntaxToken token,
-            TextSpan span,
             int blankLines,
+            List<TextSpan> blankLineSpans,
             int[] limits
         )
         {
@@ -173,15 +180,15 @@ namespace Kuker.Analyzers.Rules
                 return;
             }
 
-            ImmutableDictionary<string, string> properties = ImmutableDictionary<string, string>.Empty
-                .Add("BlankLineCount", blankLines.ToString(System.Globalization.CultureInfo.InvariantCulture))
-                .Add("Limit", limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            int firstExcessLine = Math.Min(limit, blankLineSpans.Count - 1);
+            TextSpan firstExcessSpan = blankLineSpans[firstExcessLine];
+            TextSpan lastExcessSpan = blankLineSpans[blankLines - 1];
+            TextSpan diagnosticSpan = TextSpan.FromBounds(firstExcessSpan.Start, lastExcessSpan.End);
 
             context.ReportDiagnostic(
                 Diagnostic.Create(
                     s_rule,
-                    Location.Create(context.Tree, span),
-                    properties,
+                    Location.Create(context.Tree, diagnosticSpan),
                     blankLines,
                     limit
                 )

@@ -4,10 +4,15 @@
 
 using Kuker.Analyzers.Rules;
 using Kuker.Core.Contants;
+using System.Text;
+using System.Text.RegularExpressions;
 using Kuker.Core.Options;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Testing;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Kuker.Analyzers.Tests.Rules;
 
@@ -103,6 +108,54 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             """;
 
         await RunAsync(testCode, global: 1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task DiagnosticHighlightsOnlyBlankLinesBeyondTheLimitAsync()
+    {
+        string testCode = "using System;\n\n\nusing System.Linq;";
+
+        CSharpAnalyzerTest<Kuk0010BlankLineLimitAnalyzer, DefaultVerifier> test = new()
+        {
+            TestCode = testCode,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        };
+
+        test.TestState.AnalyzerConfigFiles.Add((
+            "/.editorconfig",
+            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GLOBAL_KEY} = 1"
+        ));
+        test.ExpectedDiagnostics.Add(
+            new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
+                .WithSpan(3, 1, 4, 1)
+                .WithArguments(2, 1)
+        );
+
+        await test.RunAsync();
+    }
+
+    [Fact]
+    public async Task DiagnosticHighlightsWhitespaceOnlyBlankLineAsync()
+    {
+        string testCode = "using System;\n \t\nusing System.Linq;";
+
+        CSharpAnalyzerTest<Kuk0010BlankLineLimitAnalyzer, DefaultVerifier> test = new()
+        {
+            TestCode = testCode,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        };
+
+        test.TestState.AnalyzerConfigFiles.Add((
+            "/.editorconfig",
+            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GLOBAL_KEY} = 0"
+        ));
+        test.ExpectedDiagnostics.Add(
+            new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
+                .WithSpan(2, 1, 3, 1)
+                .WithArguments(1, 0)
+        );
+
+        await test.RunAsync();
     }
 
     [Fact]
@@ -2678,6 +2731,201 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         );
     }
 
+    private static string MoveDiagnosticMarkupToBlankLines(string testCode, string configBody)
+    {
+        MatchCollection matches = Regex.Matches(
+            testCode,
+            @"\{\|#(?<id>\d+):(?<content>.*?)\|\}",
+            RegexOptions.Singleline
+        );
+        StringBuilder sourceBuilder = new();
+        List<(string Id, int Position)> markers = [];
+        int previousEnd = 0;
+
+        foreach (Match match in matches)
+        {
+            sourceBuilder.Append(testCode, previousEnd, match.Index - previousEnd);
+            markers.Add((match.Groups["id"].Value, sourceBuilder.Length));
+            sourceBuilder.Append(match.Groups["content"].Value);
+            previousEnd = match.Index + match.Length;
+        }
+
+        sourceBuilder.Append(testCode, previousEnd, testCode.Length - previousEnd);
+        string source = sourceBuilder.ToString();
+        SourceText text = SourceText.From(source);
+        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
+        SyntaxNode root = syntaxTree.GetRoot();
+        List<(string Id, TextSpan Span)> spans = [];
+
+        foreach ((string id, int position) in markers)
+        {
+            SyntaxToken token = root.FindToken(Math.Min(position, source.Length));
+            int limit = GetLimit(configBody, GetContext(token));
+            if (TryGetExcessBlankLinesSpan(text, position, limit, out TextSpan span))
+            {
+                spans.Add((id, span));
+            }
+        }
+
+        foreach ((string id, TextSpan span) in spans.OrderByDescending(item => item.Span.Start))
+        {
+            source = source.Insert(span.End, "|}").Insert(span.Start, $"{{|#{id}:");
+        }
+
+        return source;
+    }
+
+    private static bool TryGetExcessBlankLinesSpan(
+        SourceText text,
+        int position,
+        int limit,
+        out TextSpan span
+    )
+    {
+        span = default;
+        int lineNumber = text.Lines.GetLineFromPosition(Math.Min(position, text.Length)).LineNumber;
+        List<TextSpan> blankLines = [];
+
+        while (lineNumber > 0)
+        {
+            TextLine line = text.Lines[lineNumber - 1];
+            if (!string.IsNullOrWhiteSpace(text.ToString(line.Span)))
+            {
+                break;
+            }
+
+            blankLines.Insert(0, TextSpan.FromBounds(line.Start, line.EndIncludingLineBreak));
+            lineNumber--;
+        }
+
+        if (position == text.Length && blankLines.Count > 0)
+        {
+            blankLines.RemoveAt(blankLines.Count - 1);
+        }
+
+        if (limit < 0 || blankLines.Count <= limit)
+        {
+            return false;
+        }
+
+        span = TextSpan.FromBounds(blankLines[limit].Start, blankLines[blankLines.Count - 1].End);
+        return true;
+    }
+
+    private static int GetLimit(string configBody, int context)
+    {
+        string key = context switch
+        {
+            1 => Kuk0010BlankLinesOption.NAMESPACE_KEY,
+            2 => Kuk0010BlankLinesOption.TYPE_KEY,
+            3 => Kuk0010BlankLinesOption.MEMBER_BODY_KEY,
+            _ => Kuk0010BlankLinesOption.GLOBAL_KEY,
+        };
+        int global = Kuk0010BlankLinesOption.DISABLED;
+        int? specific = null;
+        bool sectionMatches = true;
+
+        foreach (string line in Regex.Split(configBody, @"\r\n|\n|\r"))
+        {
+            string trimmedLine = line.Trim();
+            if (trimmedLine.StartsWith('[') && trimmedLine.EndsWith(']'))
+            {
+                string pattern = trimmedLine.Substring(1, trimmedLine.Length - 2);
+                sectionMatches = pattern is "*.cs" or "Test0.cs";
+                continue;
+            }
+
+            int separator = trimmedLine.IndexOf('=', StringComparison.Ordinal);
+            if (separator < 0 || !sectionMatches)
+            {
+                continue;
+            }
+
+            string optionKey = trimmedLine.Substring(0, separator).Trim();
+            string optionValue = trimmedLine.Substring(separator + 1).Trim();
+            if (!Kuk0010BlankLinesOption.TryParse(optionValue, out int limit))
+            {
+                continue;
+            }
+
+            if (optionKey == Kuk0010BlankLinesOption.GLOBAL_KEY)
+            {
+                global = limit;
+            }
+            else if (optionKey == key)
+            {
+                specific = limit;
+            }
+        }
+
+        return specific ?? global;
+    }
+
+    private static int GetContext(SyntaxToken token)
+    {
+        if (token.IsKind(SyntaxKind.EndOfFileToken))
+        {
+            return token.Parent is CompilationUnitSyntax unit
+                && unit.Members.Any(member => member is FileScopedNamespaceDeclarationSyntax)
+                ? 1
+                : 0;
+        }
+
+        SyntaxNode? child = null;
+        SyntaxNode? node = token.Parent;
+        while (node != null)
+        {
+            if (node is ArrowExpressionClauseSyntax
+                || (child != null && IsMemberBody(node, child)))
+            {
+                return 3;
+            }
+
+            if (node is BaseTypeDeclarationSyntax typeDeclaration
+                && IsInsideBraces(token, typeDeclaration.OpenBraceToken, typeDeclaration.CloseBraceToken))
+            {
+                return 2;
+            }
+
+            if (node is NamespaceDeclarationSyntax namespaceDeclaration
+                && IsInsideBraces(token, namespaceDeclaration.OpenBraceToken, namespaceDeclaration.CloseBraceToken))
+            {
+                return 1;
+            }
+
+            if (node is FileScopedNamespaceDeclarationSyntax fileScopedNamespace
+                && token.SpanStart > fileScopedNamespace.SemicolonToken.SpanStart)
+            {
+                return 1;
+            }
+
+            child = node;
+            node = node.Parent;
+        }
+
+        return 0;
+    }
+
+    private static bool IsMemberBody(SyntaxNode node, SyntaxNode child)
+    {
+        return (node is BaseMethodDeclarationSyntax method && child == method.Body)
+            || (node is AccessorDeclarationSyntax accessor && child == accessor.Body)
+            || (node is LocalFunctionStatementSyntax localFunction && child == localFunction.Body)
+            || (node is AnonymousFunctionExpressionSyntax anonymousFunction && child == anonymousFunction.Body);
+    }
+
+    private static bool IsInsideBraces(
+        SyntaxToken token,
+        SyntaxToken openBrace,
+        SyntaxToken closeBrace
+    )
+    {
+        return !openBrace.IsKind(SyntaxKind.None)
+            && !closeBrace.IsKind(SyntaxKind.None)
+            && token.SpanStart > openBrace.SpanStart
+            && token.SpanStart <= closeBrace.SpanStart;
+    }
+
     private static async Task RunWithConfigAsync(
         string testCode,
         string configBody,
@@ -2688,7 +2936,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     {
         CSharpAnalyzerTest<Kuk0010BlankLineLimitAnalyzer, DefaultVerifier> test = new()
         {
-            TestCode = testCode,
+            TestCode = MoveDiagnosticMarkupToBlankLines(testCode, configBody),
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
         };
 
@@ -2704,8 +2952,8 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
         for (int i = 0; i < expectedCount; i++)
         {
-            DiagnosticResult expected = new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
-                .WithLocation(i);
+            DiagnosticResult expected = new(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning);
+            expected = expected.WithLocation(i);
 
             if (messageArguments != null)
             {
