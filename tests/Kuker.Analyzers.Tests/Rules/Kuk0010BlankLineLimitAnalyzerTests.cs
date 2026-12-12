@@ -2808,7 +2808,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             return false;
         }
 
-        span = TextSpan.FromBounds(blankLines[limit].Start, blankLines[blankLines.Count - 1].End);
+        span = TextSpan.FromBounds(blankLines[limit].Start, blankLines[^1].End);
         return true;
     }
 
