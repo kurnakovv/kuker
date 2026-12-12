@@ -2825,9 +2825,8 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         int? specific = null;
         bool sectionMatches = true;
 
-        foreach (string line in Regex.Split(configBody, @"\r\n|\n|\r"))
+        foreach (string trimmedLine in Regex.Split(configBody, @"\r\n|\n|\r").Select(line => line.Trim()))
         {
-            string trimmedLine = line.Trim();
             if (trimmedLine.StartsWith('[') && trimmedLine.EndsWith(']'))
             {
                 string pattern = trimmedLine.Substring(1, trimmedLine.Length - 2);
