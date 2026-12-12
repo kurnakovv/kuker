@@ -88,12 +88,9 @@ namespace Kuker.Analyzers.Rules
 
             SyntaxNode root = context.Tree.GetRoot(context.CancellationToken);
 
-            foreach (SyntaxToken token in root.DescendantTokens())
+            foreach (SyntaxToken token in root.DescendantTokens().Where(token => token.HasLeadingTrivia))
             {
-                if (token.HasLeadingTrivia)
-                {
-                    AnalyzeLeadingTrivia(context, token, limits);
-                }
+                AnalyzeLeadingTrivia(context, token, limits);
             }
         }
 
