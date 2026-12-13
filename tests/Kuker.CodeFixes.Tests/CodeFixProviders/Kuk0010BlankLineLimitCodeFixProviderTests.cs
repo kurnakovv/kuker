@@ -7,13 +7,54 @@ using Kuker.CodeFixes.CodeFixProviders;
 using Kuker.Core.Contants;
 using Kuker.Core.Options;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CodeActions;
+using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Testing;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Kuker.CodeFixes.Tests.CodeFixProviders;
 
 public class Kuk0010BlankLineLimitCodeFixProviderTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CodeFixIsNotOfferedWhenLocationIsNotInSourceOrSpanIsEmptyAsync(bool isInSource)
+    {
+        using AdhocWorkspace workspace = new();
+        Project project = workspace.AddProject("TestProject", LanguageNames.CSharp);
+        Document document = workspace.AddDocument(project.Id, "Test.cs", SourceText.From("class Test { }"));
+        SyntaxTree tree = (await document.GetSyntaxTreeAsync())!;
+        Location location = isInSource
+            ? Location.Create(tree, new TextSpan(0, 0))
+            : Location.Create("Test.cs", new TextSpan(0, 1), new LinePositionSpan(new LinePosition(0, 0), new LinePosition(0, 1)));
+        DiagnosticDescriptor descriptor = new(
+            DiagnosticIdContant.KUK0010,
+            "Too many consecutive blank lines",
+            "Remove excess blank lines",
+            "Test",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true
+        );
+        Diagnostic diagnostic = Diagnostic.Create(descriptor, location);
+        List<CodeAction> actions = [];
+        CodeFixContext context = new(
+            document,
+            diagnostic,
+            (action, _) => actions.Add(action),
+            CancellationToken.None
+        );
+
+        Assert.Equal(isInSource, location.IsInSource);
+        Assert.Equal(isInSource, location.SourceSpan.IsEmpty);
+
+        Kuk0010BlankLineLimitCodeFixProvider provider = new();
+        await provider.RegisterCodeFixesAsync(context);
+
+        Assert.Empty(actions);
+    }
+
     [Fact]
     public async Task CodeFixRemovesOnlyBlankLinesBeyondTheGlobalLimitAsync()
     {
