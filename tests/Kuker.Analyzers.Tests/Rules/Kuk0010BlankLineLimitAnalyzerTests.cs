@@ -2275,6 +2275,46 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
+    public async Task ReportWhenUnterminatedWhitespaceOnlyLineIsAtEndOfFileAsync()
+    {
+        string testCode = "using System;\n \t{|#0:|}";
+
+        await RunAsync(testCode, global: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenBlankLineAndUnterminatedWhitespaceOnlyLineAreAtEndOfFileAsync()
+    {
+        string testCode = "using System;\n\n \t{|#0:|}";
+
+        await RunAsync(testCode, global: 0, expectedCount: 1, messageArguments: [2, 0, "global"]);
+    }
+
+    [Fact]
+    public async Task NoReportWhenUnterminatedWhitespaceOnlyLineIsAtEndOfFileAndLimitIsOneAsync()
+    {
+        string testCode = "using System;\n \t";
+
+        await RunAsync(testCode, global: 1);
+    }
+
+    [Fact]
+    public async Task ReportWhenUnterminatedWhitespaceOnlyLineIsAtEndOfFileWithCarriageReturnLineFeedAsync()
+    {
+        string testCode = "using System;\r\n \t{|#0:|}";
+
+        await RunAsync(testCode, global: 0, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenWhitespaceFollowsCodeOnSameLineAtEndOfFileAsync()
+    {
+        string testCode = "using System; \t";
+
+        await RunAsync(testCode, global: 0);
+    }
+
+    [Fact]
     public async Task ReportWhenManyWhitespaceOnlyLinesAreAtEndOfFileAsync()
     {
         string testCode = "using System;\n    \n\t\n    \n{|#0:|}";
@@ -2956,6 +2996,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         span = default;
         int lineNumber = text.Lines.GetLineFromPosition(Math.Min(position, text.Length)).LineNumber;
         List<TextSpan> blankLines = [];
+        TextLine currentLine = text.Lines[lineNumber];
+
+        if (position == text.Length
+            && currentLine.Span.Length > 0
+            && string.IsNullOrWhiteSpace(text.ToString(currentLine.Span)))
+        {
+            blankLines.Add(TextSpan.FromBounds(currentLine.Start, currentLine.EndIncludingLineBreak));
+        }
 
         while (lineNumber > 0)
         {
