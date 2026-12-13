@@ -56,6 +56,45 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
     }
 
     [Fact]
+    public async Task CodeFixIsNotOfferedWhenDiagnosticSpanExceedsUpdatedDocumentLengthAsync()
+    {
+        using AdhocWorkspace workspace = new();
+        Project project = workspace.AddProject("TestProject", LanguageNames.CSharp);
+        SourceText originalText = SourceText.From("class Test { }\n\n\n");
+        Document originalDocument = workspace.AddDocument(project.Id, "Test.cs", originalText);
+        SyntaxTree tree = (await originalDocument.GetSyntaxTreeAsync())!;
+        Location location = Location.Create(tree, new TextSpan(originalText.Length - 1, 1));
+        DiagnosticDescriptor descriptor = new(
+            DiagnosticIdContant.KUK0010,
+            "Too many consecutive blank lines",
+            "Remove excess blank lines",
+            "Test",
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true
+        );
+        Diagnostic diagnostic = Diagnostic.Create(descriptor, location);
+        SourceText updatedText = SourceText.From("class Test { }");
+        Document updatedDocument = originalDocument.WithText(updatedText);
+        List<CodeAction> actions = [];
+        CodeFixContext context = new(
+            updatedDocument,
+            diagnostic,
+            (action, _) => actions.Add(action),
+            CancellationToken.None
+        );
+
+        Assert.True(location.IsInSource);
+        Assert.False(location.SourceSpan.IsEmpty);
+        Assert.True(location.SourceSpan.End > updatedText.Length);
+
+        Kuk0010BlankLineLimitCodeFixProvider provider = new();
+        await provider.RegisterCodeFixesAsync(context);
+
+        Assert.Empty(actions);
+        Assert.Equal(updatedText.ToString(), (await updatedDocument.GetTextAsync()).ToString());
+    }
+
+    [Fact]
     public async Task CodeFixRemovesOnlyBlankLinesBeyondTheGlobalLimitAsync()
     {
         string testCode = """
