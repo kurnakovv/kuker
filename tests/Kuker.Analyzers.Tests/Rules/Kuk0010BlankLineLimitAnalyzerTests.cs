@@ -128,7 +128,38 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         test.ExpectedDiagnostics.Add(
             new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
                 .WithSpan(3, 1, 4, 1)
-                .WithArguments(2, 1)
+                .WithArguments(2, 1, "global")
+        );
+
+        await test.RunAsync();
+    }
+
+    [Theory]
+    [InlineData(Kuk0010BlankLinesOption.NAMESPACE_KEY, "namespace Demo;\n\nclass Test { }", "0", "namespace")]
+    [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", "0", "type")]
+    [InlineData(Kuk0010BlankLinesOption.MEMBER_BODY_KEY, "class Test { void Method() {\n\nint value = 0;\n} }", "0", "member_body")]
+    [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", null, "global")]
+    [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", "abc", "global")]
+    [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", "-2", "global")]
+    public async Task DiagnosticMessageIdentifiesTheEffectiveOptionAsync(string optionKey, string source, string? value, string expectedKey)
+    {
+        CSharpAnalyzerTest<Kuk0010BlankLineLimitAnalyzer, DefaultVerifier> test = new()
+        {
+            TestCode = source,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        };
+
+        string config = $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GLOBAL_KEY} = 0";
+        if (value != null)
+        {
+            config += $"\n{optionKey} = {value}";
+        }
+
+        test.TestState.AnalyzerConfigFiles.Add(("/.editorconfig", config));
+        test.ExpectedDiagnostics.Add(
+            new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
+                .WithSpan(2, 1, 3, 1)
+                .WithArguments(1, 0, expectedKey)
         );
 
         await test.RunAsync();
@@ -152,7 +183,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         test.ExpectedDiagnostics.Add(
             new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
                 .WithSpan(2, 1, 3, 1)
-                .WithArguments(1, 0)
+                .WithArguments(1, 0, "global")
         );
 
         await test.RunAsync();
@@ -266,7 +297,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {|#0:using|} System.Linq;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1, messageArguments: [5, 1]);
+        await RunAsync(testCode, global: 1, expectedCount: 1, messageArguments: [5, 1, "global"]);
     }
 
     [Fact]
@@ -2185,7 +2216,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {|#0:using|} System.Linq;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1, messageArguments: [3, 1]);
+        await RunAsync(testCode, global: 1, expectedCount: 1, messageArguments: [3, 1, "global"]);
     }
 
     // ---------- Inheritance from global ----------

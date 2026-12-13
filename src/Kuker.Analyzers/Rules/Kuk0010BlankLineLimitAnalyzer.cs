@@ -26,7 +26,7 @@ namespace Kuker.Analyzers.Rules
         private static readonly LocalizableString s_title = "Too many consecutive blank lines";
 
         private static readonly LocalizableString s_messageFormat =
-            "Remove blank lines: {0} consecutive blank lines found, maximum allowed is {1}";
+            "Remove blank lines: {0} consecutive blank lines found, maximum allowed is {1} (configured by {2})";
 
         private static readonly LocalizableString s_description =
             "The number of consecutive blank lines should not exceed the limit configured for the current syntactic context.";
@@ -71,17 +71,17 @@ namespace Kuker.Analyzers.Rules
         {
             AnalyzerConfigOptions options = context.Options.AnalyzerConfigOptionsProvider.GetOptions(context.Tree);
 
-            int globalLimit = ReadLimit(options, Kuk0010BlankLinesOption.GLOBAL_KEY, Kuk0010BlankLinesOption.DISABLED);
-            int namespaceLimit = ReadLimit(options, Kuk0010BlankLinesOption.NAMESPACE_KEY, globalLimit);
-            int typeLimit = ReadLimit(options, Kuk0010BlankLinesOption.TYPE_KEY, globalLimit);
-            int memberBodyLimit = ReadLimit(options, Kuk0010BlankLinesOption.MEMBER_BODY_KEY, globalLimit);
+            (int Limit, string Key) globalLimit = ReadLimit(options, Kuk0010BlankLinesOption.GLOBAL_KEY, (Kuk0010BlankLinesOption.DISABLED, Kuk0010BlankLinesOption.GLOBAL_KEY));
+            (int Limit, string Key) namespaceLimit = ReadLimit(options, Kuk0010BlankLinesOption.NAMESPACE_KEY, globalLimit);
+            (int Limit, string Key) typeLimit = ReadLimit(options, Kuk0010BlankLinesOption.TYPE_KEY, globalLimit);
+            (int Limit, string Key) memberBodyLimit = ReadLimit(options, Kuk0010BlankLinesOption.MEMBER_BODY_KEY, globalLimit);
 
-            if (globalLimit < 0 && namespaceLimit < 0 && typeLimit < 0 && memberBodyLimit < 0)
+            if (globalLimit.Limit < 0 && namespaceLimit.Limit < 0 && typeLimit.Limit < 0 && memberBodyLimit.Limit < 0)
             {
                 return;
             }
 
-            int[] limits = new int[4];
+            (int Limit, string Key)[] limits = new (int Limit, string Key)[4];
             limits[(int)BlankLineContext.Global] = globalLimit;
             limits[(int)BlankLineContext.Namespace] = namespaceLimit;
             limits[(int)BlankLineContext.Type] = typeLimit;
@@ -95,18 +95,18 @@ namespace Kuker.Analyzers.Rules
             }
         }
 
-        private static int ReadLimit(AnalyzerConfigOptions options, string key, int fallback)
+        private static (int Limit, string Key) ReadLimit(AnalyzerConfigOptions options, string key, (int Limit, string Key) fallback)
         {
             if (options.TryGetValue(key, out string value)
                 && Kuk0010BlankLinesOption.TryParse(value, out int limit))
             {
-                return limit;
+                return (limit, key);
             }
 
             return fallback;
         }
 
-        private static void AnalyzeLeadingTrivia(SyntaxTreeAnalysisContext context, SyntaxToken token, int[] limits)
+        private static void AnalyzeLeadingTrivia(SyntaxTreeAnalysisContext context, SyntaxToken token, (int Limit, string Key)[] limits)
         {
             int blankLines = 0;
             bool lineHasContent = false;
@@ -165,7 +165,7 @@ namespace Kuker.Analyzers.Rules
             SyntaxToken token,
             int blankLines,
             List<TextSpan> blankLineSpans,
-            int[] limits
+            (int Limit, string Key)[] limits
         )
         {
             if (blankLines <= 0)
@@ -173,7 +173,7 @@ namespace Kuker.Analyzers.Rules
                 return;
             }
 
-            int limit = limits[(int)GetContext(token)];
+            (int limit, string key) = limits[(int)GetContext(token)];
 
             if (limit < 0 || blankLines <= limit)
             {
@@ -190,7 +190,8 @@ namespace Kuker.Analyzers.Rules
                     s_rule,
                     Location.Create(context.Tree, diagnosticSpan),
                     blankLines,
-                    limit
+                    limit,
+                    key.Substring(key.LastIndexOf('.') + 1)
                 )
             );
         }
