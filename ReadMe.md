@@ -96,7 +96,7 @@ dotnet_diagnostic.KUK0006.syntax_kinds = method_invocation,object_creation,metho
 dotnet_diagnostic.KUK0010.global = 1 # Maximum consecutive blank lines; default is -1 (disabled)
 dotnet_diagnostic.KUK0010.namespace = 2 # Optional override; missing or invalid values inherit global
 dotnet_diagnostic.KUK0010.type = 1 # Optional override; explicit -1 disables this context
-dotnet_diagnostic.KUK0010.member_body = 0 # Optional override; contexts inherit only from global, not from each other
+dotnet_diagnostic.KUK0010.member = 0 # Optional override; contexts inherit only from global, not from each other
 
 # ...
 ```

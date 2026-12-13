@@ -74,7 +74,7 @@ namespace Kuker.Analyzers.Rules
             (int Limit, string Key) globalLimit = ReadLimit(options, Kuk0010BlankLinesOption.GLOBAL_KEY, (Kuk0010BlankLinesOption.DISABLED, Kuk0010BlankLinesOption.GLOBAL_KEY));
             (int Limit, string Key) namespaceLimit = ReadLimit(options, Kuk0010BlankLinesOption.NAMESPACE_KEY, globalLimit);
             (int Limit, string Key) typeLimit = ReadLimit(options, Kuk0010BlankLinesOption.TYPE_KEY, globalLimit);
-            (int Limit, string Key) memberBodyLimit = ReadLimit(options, Kuk0010BlankLinesOption.MEMBER_BODY_KEY, globalLimit);
+            (int Limit, string Key) memberBodyLimit = ReadLimit(options, Kuk0010BlankLinesOption.MEMBER_KEY, globalLimit);
 
             if (globalLimit.Limit < 0 && namespaceLimit.Limit < 0 && typeLimit.Limit < 0 && memberBodyLimit.Limit < 0)
             {

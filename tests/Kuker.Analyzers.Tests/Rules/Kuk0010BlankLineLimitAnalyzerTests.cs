@@ -137,7 +137,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     [Theory]
     [InlineData(Kuk0010BlankLinesOption.NAMESPACE_KEY, "namespace Demo;\n\nclass Test { }", "0", "namespace")]
     [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", "0", "type")]
-    [InlineData(Kuk0010BlankLinesOption.MEMBER_BODY_KEY, "class Test { void Method() {\n\nint value = 0;\n} }", "0", "member_body")]
+    [InlineData(Kuk0010BlankLinesOption.MEMBER_KEY, "class Test { void Method() {\n\nint value = 0;\n} }", "0", "member")]
     [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", null, "global")]
     [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", "abc", "global")]
     [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", "-2", "global")]
@@ -2533,7 +2533,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.MEMBER_BODY_KEY, value), expectedCount: 1);
+        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.MEMBER_KEY, value), expectedCount: 1);
     }
 
     [Theory]
@@ -2750,7 +2750,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
         if (memberBody.HasValue)
         {
-            lines.Add($"{Kuk0010BlankLinesOption.MEMBER_BODY_KEY} = {memberBody.Value}");
+            lines.Add($"{Kuk0010BlankLinesOption.MEMBER_KEY} = {memberBody.Value}");
         }
 
         await RunWithConfigAsync(
@@ -2849,7 +2849,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         {
             1 => Kuk0010BlankLinesOption.NAMESPACE_KEY,
             2 => Kuk0010BlankLinesOption.TYPE_KEY,
-            3 => Kuk0010BlankLinesOption.MEMBER_BODY_KEY,
+            3 => Kuk0010BlankLinesOption.MEMBER_KEY,
             _ => Kuk0010BlankLinesOption.GLOBAL_KEY,
         };
         int global = Kuk0010BlankLinesOption.DISABLED;

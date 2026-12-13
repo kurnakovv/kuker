@@ -27,7 +27,7 @@ namespace Kuker.Core.Options
         /// <summary>
         /// Maximum consecutive blank lines in the member body context.
         /// </summary>
-        public const string MEMBER_BODY_KEY = "dotnet_diagnostic.KUK0010.member_body";
+        public const string MEMBER_KEY = "dotnet_diagnostic.KUK0010.member";
 
         /// <summary>
         /// Value that disables enforcement for a context.
