@@ -1032,6 +1032,74 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
+    public async Task DiagnosticUsesMemberLimitForBlankLineBeforeExpressionBodiedMemberSemicolonAsync()
+    {
+        string testCode = "class C\n{\n    int M() => 1\n\n    ;\n}";
+
+        CSharpAnalyzerTest<Kuk0010BlankLineLimitAnalyzer, DefaultVerifier> test = new()
+        {
+            TestCode = testCode,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        };
+
+        test.TestState.AnalyzerConfigFiles.Add((
+            "/.editorconfig",
+            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.MEMBER_KEY} = 0\n{Kuk0010BlankLinesOption.TYPE_KEY} = -1"
+        ));
+        test.ExpectedDiagnostics.Add(
+            new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
+                .WithSpan(4, 1, 5, 1)
+                .WithArguments(1, 0, "member")
+        );
+
+        await test.RunAsync();
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLineIsBeforeExpressionBodiedMemberSemicolonAndOnlyTypeIsSetAsync()
+    {
+        string testCode = """
+            class C
+            {
+                int M() => 1
+
+                ;
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, memberBody: -1);
+    }
+
+    [Theory]
+    [InlineData("int Property => 1\n\n    ;")]
+    [InlineData("int this[int i] => i\n\n    ;")]
+    [InlineData("C() => System.Console.WriteLine()\n\n    ;")]
+    [InlineData("int Property { get => 1\n\n    ; }")]
+    [InlineData("void Method() { int Local() => 1\n\n    ; }")]
+    public async Task ReportMemberLimitWhenBlankLineIsBeforeExpressionBodySemicolonAsync(string member)
+    {
+        string testCode = $"class C\n{{\n    {member}\n}}";
+
+        CSharpAnalyzerTest<Kuk0010BlankLineLimitAnalyzer, DefaultVerifier> test = new()
+        {
+            TestCode = testCode,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        };
+
+        test.TestState.AnalyzerConfigFiles.Add((
+            "/.editorconfig",
+            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.MEMBER_KEY} = 0\n{Kuk0010BlankLinesOption.TYPE_KEY} = -1"
+        ));
+        test.ExpectedDiagnostics.Add(
+            new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
+                .WithSpan(4, 1, 5, 1)
+                .WithArguments(1, 0, "member")
+        );
+
+        await test.RunAsync();
+    }
+
+    [Fact]
     public async Task ReportTypeLimitWhenBlankLineIsBeforeExpressionBodyArrowAsync()
     {
         string testCode = """
@@ -3089,6 +3157,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         while (node != null)
         {
             if ((node is ArrowExpressionClauseSyntax arrowClause && token != arrowClause.ArrowToken)
+                || (child == null && IsExpressionBodyTerminator(token, node))
                 || (child != null && IsMemberBody(token, node, child)))
             {
                 return 3;
@@ -3117,6 +3186,19 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         }
 
         return 0;
+    }
+
+    private static bool IsExpressionBodyTerminator(SyntaxToken token, SyntaxNode node)
+    {
+        return node switch
+        {
+            BaseMethodDeclarationSyntax method => method.ExpressionBody != null && token == method.SemicolonToken,
+            PropertyDeclarationSyntax property => property.ExpressionBody != null && token == property.SemicolonToken,
+            IndexerDeclarationSyntax indexer => indexer.ExpressionBody != null && token == indexer.SemicolonToken,
+            AccessorDeclarationSyntax accessor => accessor.ExpressionBody != null && token == accessor.SemicolonToken,
+            LocalFunctionStatementSyntax localFunction => localFunction.ExpressionBody != null && token == localFunction.SemicolonToken,
+            _ => false,
+        };
     }
 
     private static bool IsMemberBody(SyntaxToken token, SyntaxNode node, SyntaxNode child)

@@ -257,7 +257,7 @@ namespace Kuker.Analyzers.Rules
 
             if (child == null)
             {
-                return false;
+                return IsExpressionBodyTerminator(token, node);
             }
 
             if (node is BaseMethodDeclarationSyntax method)
@@ -279,6 +279,36 @@ namespace Kuker.Analyzers.Rules
             {
                 return child == anonymousFunction.Body
                     && !(child is BlockSyntax block && token == block.OpenBraceToken);
+            }
+
+            return false;
+        }
+
+        private static bool IsExpressionBodyTerminator(SyntaxToken token, SyntaxNode node)
+        {
+            if (node is BaseMethodDeclarationSyntax method)
+            {
+                return method.ExpressionBody != null && token == method.SemicolonToken;
+            }
+
+            if (node is PropertyDeclarationSyntax property)
+            {
+                return property.ExpressionBody != null && token == property.SemicolonToken;
+            }
+
+            if (node is IndexerDeclarationSyntax indexer)
+            {
+                return indexer.ExpressionBody != null && token == indexer.SemicolonToken;
+            }
+
+            if (node is AccessorDeclarationSyntax accessor)
+            {
+                return accessor.ExpressionBody != null && token == accessor.SemicolonToken;
+            }
+
+            if (node is LocalFunctionStatementSyntax localFunction)
+            {
+                return localFunction.ExpressionBody != null && token == localFunction.SemicolonToken;
             }
 
             return false;
