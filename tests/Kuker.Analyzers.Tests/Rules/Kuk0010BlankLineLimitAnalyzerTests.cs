@@ -499,6 +499,74 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         await RunAsync(testCode, nameSpace: 0, expectedCount: 1);
     }
 
+    [Fact]
+    public async Task ReportGlobalLimitWhenBlankLineIsBeforeNamespaceOpeningBraceAsync()
+    {
+        string testCode = """
+            namespace Demo
+
+            {|#0:{|}
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, nameSpace: -1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLineIsBeforeNamespaceOpeningBraceAndOnlyNamespaceIsSetAsync()
+    {
+        string testCode = """
+            namespace Demo
+
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: -1, nameSpace: 0);
+    }
+
+    [Fact]
+    public async Task ReportGlobalLimitWhenBlankLineIsBeforeTypeOpeningBraceAsync()
+    {
+        string testCode = """
+            class Test
+
+            {|#0:{|}
+            }
+            """;
+
+        await RunAsync(testCode, global: 0, type: -1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLineIsBeforeTypeOpeningBraceAndOnlyTypeIsSetAsync()
+    {
+        string testCode = """
+            class Test
+
+            {
+            }
+            """;
+
+        await RunAsync(testCode, global: -1, type: 0);
+    }
+
+    [Fact]
+    public async Task ReportNamespaceLimitWhenBlankLineIsBeforeTypeOpeningBraceInsideNamespaceAsync()
+    {
+        string testCode = """
+            namespace Demo
+            {
+                class Test
+
+                {|#0:{|}
+                }
+            }
+            """;
+
+        await RunAsync(testCode, global: -1, nameSpace: 0, type: -1, expectedCount: 1);
+    }
+
     // ---------- File-scoped namespace ----------
 
     [Fact]
