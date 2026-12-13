@@ -93,10 +93,12 @@ dotnet_diagnostic.KUK0010.severity = warning # Too many consecutive blank lines 
 dotnet_diagnostic.KUK0001.excluded_methods = Foo,Bar # Optional | Ignore selected methods
 dotnet_diagnostic.KUK0005.code_fix_style = newline # "newline" keeps the query chain formatting; "inline" puts .TagWithCallSite() on the same line
 dotnet_diagnostic.KUK0006.syntax_kinds = method_invocation,object_creation,method_declaration,constructor_declaration,primary_constructor # Optional | comma-separated syntax kinds; default is all supported kinds
-dotnet_diagnostic.KUK0010.global = 1 # Maximum consecutive blank lines; default is -1 (disabled)
-dotnet_diagnostic.KUK0010.namespace = 2 # Optional override; missing or invalid values inherit global
-dotnet_diagnostic.KUK0010.type = 1 # Optional override; explicit -1 disables this context
-dotnet_diagnostic.KUK0010.member = 0 # Optional override; contexts inherit only from global, not from each other
+
+# Configuration - https://github.com/kurnakovv/kuker/wiki/KUK0010#%EF%B8%8F-configuration
+dotnet_diagnostic.KUK0010.global = 1
+dotnet_diagnostic.KUK0010.namespace = 2
+dotnet_diagnostic.KUK0010.type = 1
+dotnet_diagnostic.KUK0010.member = 0
 
 # ...
 ```
