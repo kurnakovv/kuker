@@ -149,11 +149,8 @@ namespace Kuker.Analyzers.Rules
                 && token.LeadingTrivia.Last().IsKind(SyntaxKind.WhitespaceTrivia))
             {
                 TextLine lastLine = sourceText.Lines.GetLineFromPosition(token.LeadingTrivia.Last().SpanStart);
-                if (lastLine.Start > 0)
-                {
-                    blankLines++;
-                    blankLineSpans.Add(TextSpan.FromBounds(lastLine.Start, lastLine.EndIncludingLineBreak));
-                }
+                blankLines++;
+                blankLineSpans.Add(TextSpan.FromBounds(lastLine.Start, lastLine.EndIncludingLineBreak));
             }
 
             ReportIfExceeded(context, token, blankLines, blankLineSpans, limits);

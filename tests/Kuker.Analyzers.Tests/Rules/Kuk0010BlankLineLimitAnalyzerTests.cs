@@ -2342,6 +2342,39 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         await RunAsync(testCode, global: 0, expectedCount: 1);
     }
 
+    [Theory]
+    [InlineData("    ")]
+    [InlineData("\t")]
+    [InlineData(" \t ")]
+    public async Task ReportWhenFileContainsOnlyUnterminatedWhitespaceLineAsync(string whitespace)
+    {
+        string testCode = whitespace + "{|#0:|}";
+
+        await RunAsync(testCode, global: 0, expectedCount: 1, compilerDiagnostics: CompilerDiagnostics.None);
+    }
+
+    [Fact]
+    public async Task NoReportWhenFileContainsOnlyUnterminatedWhitespaceLineAndLimitIsOneAsync()
+    {
+        await RunAsync("    ", global: 1, compilerDiagnostics: CompilerDiagnostics.None);
+    }
+
+    [Fact]
+    public async Task NoReportWhenTrailingWhitespaceIsInsideUnterminatedBlockCommentAsync()
+    {
+        string testCode = "using System;\n/* open\n    ";
+
+        await RunAsync(testCode, global: 0, compilerDiagnostics: CompilerDiagnostics.None);
+    }
+
+    [Fact]
+    public async Task NoReportWhenTrailingWhitespaceIsInsideDisabledTextAsync()
+    {
+        string testCode = "#if DEBUG\ncode\n    ";
+
+        await RunAsync(testCode, global: 0, compilerDiagnostics: CompilerDiagnostics.None);
+    }
+
     [Fact]
     public async Task ReportWhenUnterminatedWhitespaceOnlyLineIsAtEndOfFileAsync()
     {

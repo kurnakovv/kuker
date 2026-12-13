@@ -132,6 +132,15 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
     }
 
     [Fact]
+    public async Task CodeFixRemovesFileContainingOnlyUnterminatedWhitespaceLineAsync()
+    {
+        string testCode = "{|#0:  \t|}";
+        string fixedCode = string.Empty;
+
+        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GLOBAL_KEY, 0);
+    }
+
+    [Fact]
     public async Task CodeFixRemovesUnterminatedWhitespaceOnlyLineAtEndOfFileAsync()
     {
         string testCode = "using System;\n{|#0: \t|}";
