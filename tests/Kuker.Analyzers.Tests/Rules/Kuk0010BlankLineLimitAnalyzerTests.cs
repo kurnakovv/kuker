@@ -932,6 +932,68 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
+    public async Task ReportTypeLimitWhenBlankLineIsBeforeMethodOpeningBraceAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+
+                {|#0:{|}
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, memberBody: -1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLineIsBeforeMethodOpeningBraceAndOnlyMemberBodyIsSetAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+
+                {
+                }
+            }
+            """;
+
+        await RunAsync(testCode, type: -1, memberBody: 0);
+    }
+
+    [Fact]
+    public async Task ReportTypeLimitWhenBlankLineIsBeforeExpressionBodyArrowAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public int Method()
+
+                    {|#0:=>|} 1;
+            }
+            """;
+
+        await RunAsync(testCode, type: 0, memberBody: -1, expectedCount: 1);
+    }
+
+    [Fact]
+    public async Task NoReportWhenBlankLineIsBeforeExpressionBodyArrowAndOnlyMemberBodyIsSetAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public int Method()
+
+                    => 1;
+            }
+            """;
+
+        await RunAsync(testCode, type: -1, memberBody: 0);
+    }
+
+    [Fact]
     public async Task ReportWhenBlankLineIsBetweenLastStatementAndMethodClosingBraceAsync()
     {
         string testCode = """
@@ -2910,8 +2972,8 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         SyntaxNode? node = token.Parent;
         while (node != null)
         {
-            if (node is ArrowExpressionClauseSyntax
-                || (child != null && IsMemberBody(node, child)))
+            if ((node is ArrowExpressionClauseSyntax arrowClause && token != arrowClause.ArrowToken)
+                || (child != null && IsMemberBody(token, node, child)))
             {
                 return 3;
             }
@@ -2941,29 +3003,28 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         return 0;
     }
 
-    private static bool IsMemberBody(SyntaxNode node, SyntaxNode child)
+    private static bool IsMemberBody(SyntaxToken token, SyntaxNode node, SyntaxNode child)
     {
-        if (node is BaseMethodDeclarationSyntax method && child == method.Body)
+        BlockSyntax? body = node switch
         {
-            return true;
+            BaseMethodDeclarationSyntax method => method.Body,
+            AccessorDeclarationSyntax accessor => accessor.Body,
+            LocalFunctionStatementSyntax localFunction => localFunction.Body,
+            _ => null,
+        };
+
+        if (node is AnonymousFunctionExpressionSyntax anonymousFunction)
+        {
+            if (child != anonymousFunction.Body)
+            {
+                return false;
+            }
+
+            body = child as BlockSyntax;
+            return body == null || token != body.OpenBraceToken;
         }
 
-        if (node is AccessorDeclarationSyntax accessor && child == accessor.Body)
-        {
-            return true;
-        }
-
-        if (node is LocalFunctionStatementSyntax localFunction && child == localFunction.Body)
-        {
-            return true;
-        }
-
-        if (node is AnonymousFunctionExpressionSyntax anonymousFunction && child == anonymousFunction.Body)
-        {
-            return true;
-        }
-
-        return false;
+        return body != null && child == body && token != body.OpenBraceToken;
     }
 
     private static bool IsInsideBraces(

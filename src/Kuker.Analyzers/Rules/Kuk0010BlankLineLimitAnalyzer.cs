@@ -205,7 +205,7 @@ namespace Kuker.Analyzers.Rules
 
             while (node != null)
             {
-                if (IsMemberBody(node, child))
+                if (IsMemberBody(token, node, child))
                 {
                     return BlankLineContext.MemberBody;
                 }
@@ -235,11 +235,11 @@ namespace Kuker.Analyzers.Rules
             return BlankLineContext.Global;
         }
 
-        private static bool IsMemberBody(SyntaxNode node, SyntaxNode child)
+        private static bool IsMemberBody(SyntaxToken token, SyntaxNode node, SyntaxNode child)
         {
-            if (node is ArrowExpressionClauseSyntax)
+            if (node is ArrowExpressionClauseSyntax arrowClause)
             {
-                return true;
+                return token != arrowClause.ArrowToken;
             }
 
             if (child == null)
@@ -249,25 +249,31 @@ namespace Kuker.Analyzers.Rules
 
             if (node is BaseMethodDeclarationSyntax method)
             {
-                return child == method.Body;
+                return IsInsideBlock(token, child, method.Body);
             }
 
             if (node is AccessorDeclarationSyntax accessor)
             {
-                return child == accessor.Body;
+                return IsInsideBlock(token, child, accessor.Body);
             }
 
             if (node is LocalFunctionStatementSyntax localFunction)
             {
-                return child == localFunction.Body;
+                return IsInsideBlock(token, child, localFunction.Body);
             }
 
             if (node is AnonymousFunctionExpressionSyntax anonymousFunction)
             {
-                return child == anonymousFunction.Body;
+                return child == anonymousFunction.Body
+                    && !(child is BlockSyntax block && token == block.OpenBraceToken);
             }
 
             return false;
+        }
+
+        private static bool IsInsideBlock(SyntaxToken token, SyntaxNode child, BlockSyntax body)
+        {
+            return child == body && token != body.OpenBraceToken;
         }
 
         private static bool IsInsideBraces(SyntaxToken token, SyntaxToken openBrace, SyntaxToken closeBrace)
