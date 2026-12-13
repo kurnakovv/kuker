@@ -88,10 +88,15 @@ dotnet_diagnostic.KUK0006.severity = warning # Incorrect multiline closing paren
 dotnet_diagnostic.KUK0007.severity = warning # ILogger<T> type argument does not match containing type | https://github.com/kurnakovv/kuker/wiki/KUK0007
 dotnet_diagnostic.KUK0008.severity = warning # Inconsistent order between field declarations, constructor parameters and assignments | https://github.com/kurnakovv/kuker/wiki/KUK0008
 dotnet_diagnostic.KUK0009.severity = warning # Missing blank line before declaration header | https://github.com/kurnakovv/kuker/wiki/KUK0009
+dotnet_diagnostic.KUK0010.severity = warning # Too many consecutive blank lines | https://github.com/kurnakovv/kuker/wiki/KUK0010
 
 dotnet_diagnostic.KUK0001.excluded_methods = Foo,Bar # Optional | Ignore selected methods
 dotnet_diagnostic.KUK0005.code_fix_style = newline # "newline" keeps the query chain formatting; "inline" puts .TagWithCallSite() on the same line
 dotnet_diagnostic.KUK0006.syntax_kinds = method_invocation,object_creation,method_declaration,constructor_declaration,primary_constructor # Optional | comma-separated syntax kinds; default is all supported kinds
+dotnet_diagnostic.KUK0010.global = 1 # Maximum consecutive blank lines; default is -1 (disabled)
+dotnet_diagnostic.KUK0010.namespace = 2 # Optional override; missing or invalid values inherit global
+dotnet_diagnostic.KUK0010.type = 1 # Optional override; explicit -1 disables this context
+dotnet_diagnostic.KUK0010.member_body = 0 # Optional override; contexts inherit only from global, not from each other
 
 # ...
 ```
