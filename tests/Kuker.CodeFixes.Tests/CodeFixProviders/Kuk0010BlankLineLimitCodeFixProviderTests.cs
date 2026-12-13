@@ -123,6 +123,15 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
     }
 
     [Fact]
+    public async Task CodeFixRemovesSingleBlankLineAtEndOfFileAsync()
+    {
+        string testCode = "using System;\n{|#0:\n|}";
+        string fixedCode = "using System;\n";
+
+        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GLOBAL_KEY, 0);
+    }
+
+    [Fact]
     public async Task CodeFixRemovesExcessBlankLinesAtEndOfFileAsync()
     {
         string testCode =
@@ -130,15 +139,13 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
             "class Test\n" +
             "{\n" +
             "}\n" +
-            "{|#0:\n|}" +
-            "\n";
+            "{|#0:\n\n|}";
 
         string fixedCode =
             "namespace Demo;\n" +
             "class Test\n" +
             "{\n" +
-            "}\n" +
-            "\n";
+            "}\n";
 
         await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.NAMESPACE_KEY, 0);
     }

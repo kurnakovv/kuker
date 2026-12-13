@@ -2002,11 +2002,19 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     // ---------- End of file ----------
 
     [Fact]
-    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAsync()
+    public async Task NoReportWhenOnlyLastContentLineTerminatorIsAtEndOfFileAsync()
     {
-        string testCode = "using System;\n\n";
+        string testCode = "using System;\n";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0);
+        await RunAsync(testCode, global: 0);
+    }
+
+    [Fact]
+    public async Task ReportWhenSingleBlankLineIsAtEndOfFileAsync()
+    {
+        string testCode = "using System;\n\n{|#0:|}";
+
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2026,9 +2034,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenTwoBlankLinesAreAtEndOfFileAndLimitIsOneAsync()
+    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAndLimitIsOneAsync()
     {
-        string testCode = "using System;\n\n\n";
+        string testCode = "using System;\n\n";
 
         await RunAsync(testCode, global: 1);
     }
@@ -2050,7 +2058,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAfterNamespaceAsync()
+    public async Task ReportWhenSingleBlankLineIsAtEndOfFileAfterNamespaceAsync()
     {
         string testCode =
             "namespace Demo\n" +
@@ -2059,9 +2067,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "    {\n" +
             "    }\n" +
             "}\n" +
-            "\n";
+            "\n" +
+            "{|#0:|}";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2083,16 +2092,17 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAfterFileScopedNamespaceAsync()
+    public async Task ReportWhenSingleBlankLineIsAtEndOfFileAfterFileScopedNamespaceAsync()
     {
         string testCode =
             "namespace Demo;\n" +
             "class Test\n" +
             "{\n" +
             "}\n" +
-            "\n";
+            "\n" +
+            "{|#0:|}";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2111,11 +2121,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAfterTopLevelStatementsAsync()
+    public async Task ReportWhenSingleBlankLineIsAtEndOfFileAfterTopLevelStatementsAsync()
     {
-        string testCode = "var a = 1;\n\n";
+        string testCode = "var a = 1;\n\n{|#0:|}";
 
-        await RunAsync(testCode, global: 0, compilerDiagnostics: CompilerDiagnostics.None);
+        await RunAsync(testCode, global: 0, expectedCount: 1, compilerDiagnostics: CompilerDiagnostics.None);
     }
 
     [Fact]
@@ -2127,11 +2137,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenSingleWhitespaceOnlyLineIsAtEndOfFileAsync()
+    public async Task ReportWhenSingleWhitespaceOnlyLineIsAtEndOfFileAsync()
     {
-        string testCode = "using System;\n    \n";
+        string testCode = "using System;\n    \n{|#0:|}";
 
-        await RunAsync(testCode, global: 0);
+        await RunAsync(testCode, global: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2143,11 +2153,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileWithCarriageReturnLineFeedAsync()
+    public async Task ReportWhenSingleBlankLineIsAtEndOfFileWithCarriageReturnLineFeedAsync()
     {
-        string testCode = "using System;\r\n\r\n";
+        string testCode = "using System;\r\n\r\n{|#0:|}";
 
-        await RunAsync(testCode, global: 0);
+        await RunAsync(testCode, global: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2159,11 +2169,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenSingleBlankLineIsAtEndOfFileAfterCommentAsync()
+    public async Task ReportWhenSingleBlankLineIsAtEndOfFileAfterCommentAsync()
     {
-        string testCode = "using System;\n// Comment\n\n";
+        string testCode = "using System;\n// Comment\n\n{|#0:|}";
 
-        await RunAsync(testCode, global: 0);
+        await RunAsync(testCode, global: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2827,11 +2837,6 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
             blankLines.Insert(0, TextSpan.FromBounds(line.Start, line.EndIncludingLineBreak));
             lineNumber--;
-        }
-
-        if (position == text.Length && blankLines.Count > 0)
-        {
-            blankLines.RemoveAt(blankLines.Count - 1);
         }
 
         if (limit < 0 || blankLines.Count <= limit)

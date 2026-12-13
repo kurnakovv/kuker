@@ -143,12 +143,6 @@ namespace Kuker.Analyzers.Rules
                 lineHasContent = !EndsWithNewLine(trivia);
             }
 
-            if (token.IsKind(SyntaxKind.EndOfFileToken) && blankLines > 0)
-            {
-                blankLines--;
-                blankLineSpans.RemoveAt(blankLineSpans.Count - 1);
-            }
-
             ReportIfExceeded(context, token, blankLines, blankLineSpans, limits);
         }
 
