@@ -946,6 +946,25 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
+    public async Task NoReportWhenInterpolationOpeningBraceSharesLineWithCodeAsync()
+    {
+        string testCode = """
+            class Test
+            {
+                public void Method()
+                {
+                    var value = 1;
+                    var text = $@"{
+                        value
+                    }";
+                }
+            }
+            """;
+
+        await RunAsync(testCode, memberBody: 0);
+    }
+
+    [Fact]
     public async Task ReportWhenBlankLinesExceedMemberBodyLimitAsync()
     {
         string testCode = """
