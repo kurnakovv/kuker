@@ -88,10 +88,17 @@ dotnet_diagnostic.KUK0006.severity = warning # Incorrect multiline closing paren
 dotnet_diagnostic.KUK0007.severity = warning # ILogger<T> type argument does not match containing type | https://github.com/kurnakovv/kuker/wiki/KUK0007
 dotnet_diagnostic.KUK0008.severity = warning # Inconsistent order between field declarations, constructor parameters and assignments | https://github.com/kurnakovv/kuker/wiki/KUK0008
 dotnet_diagnostic.KUK0009.severity = warning # Missing blank line before declaration header | https://github.com/kurnakovv/kuker/wiki/KUK0009
+dotnet_diagnostic.KUK0010.severity = warning # Too many consecutive blank lines | https://github.com/kurnakovv/kuker/wiki/KUK0010
 
 dotnet_diagnostic.KUK0001.excluded_methods = Foo,Bar # Optional | Ignore selected methods
 dotnet_diagnostic.KUK0005.code_fix_style = newline # "newline" keeps the query chain formatting; "inline" puts .TagWithCallSite() on the same line
 dotnet_diagnostic.KUK0006.syntax_kinds = method_invocation,object_creation,method_declaration,constructor_declaration,primary_constructor # Optional | comma-separated syntax kinds; default is all supported kinds
+
+# Configuration - https://github.com/kurnakovv/kuker/wiki/KUK0010#%EF%B8%8F-configuration
+dotnet_diagnostic.KUK0010.global = 1
+dotnet_diagnostic.KUK0010.namespace = 2
+dotnet_diagnostic.KUK0010.type = 1
+dotnet_diagnostic.KUK0010.member = 0
 
 # ...
 ```
