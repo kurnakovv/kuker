@@ -27,7 +27,7 @@ namespace Kuker.Core.Options
         public const string TYPE_KEY = "dotnet_diagnostic.KUK0010.type";
 
         /// <summary>
-        /// Maximum consecutive blank lines in the member body context.
+        /// Maximum consecutive blank lines in the member context.
         /// </summary>
         public const string MEMBER_KEY = "dotnet_diagnostic.KUK0010.member";
 

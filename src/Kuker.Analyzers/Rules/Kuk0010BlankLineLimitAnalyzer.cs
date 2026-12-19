@@ -47,7 +47,7 @@ namespace Kuker.Analyzers.Rules
             Global = 0,
             Namespace = 1,
             Type = 2,
-            MemberBody = 3,
+            Member = 3,
         }
 
         /// <summary>
@@ -74,9 +74,9 @@ namespace Kuker.Analyzers.Rules
             (int Limit, string Key) globalLimit = ReadLimit(options, Kuk0010BlankLinesOption.GLOBAL_KEY, (Kuk0010BlankLinesOption.DISABLED, Kuk0010BlankLinesOption.GLOBAL_KEY));
             (int Limit, string Key) namespaceLimit = ReadLimit(options, Kuk0010BlankLinesOption.NAMESPACE_KEY, globalLimit);
             (int Limit, string Key) typeLimit = ReadLimit(options, Kuk0010BlankLinesOption.TYPE_KEY, globalLimit);
-            (int Limit, string Key) memberBodyLimit = ReadLimit(options, Kuk0010BlankLinesOption.MEMBER_KEY, globalLimit);
+            (int Limit, string Key) memberLimit = ReadLimit(options, Kuk0010BlankLinesOption.MEMBER_KEY, globalLimit);
 
-            if (globalLimit.Limit < 0 && namespaceLimit.Limit < 0 && typeLimit.Limit < 0 && memberBodyLimit.Limit < 0)
+            if (globalLimit.Limit < 0 && namespaceLimit.Limit < 0 && typeLimit.Limit < 0 && memberLimit.Limit < 0)
             {
                 return;
             }
@@ -85,7 +85,7 @@ namespace Kuker.Analyzers.Rules
             limits[(int)BlankLineContext.Global] = globalLimit;
             limits[(int)BlankLineContext.Namespace] = namespaceLimit;
             limits[(int)BlankLineContext.Type] = typeLimit;
-            limits[(int)BlankLineContext.MemberBody] = memberBodyLimit;
+            limits[(int)BlankLineContext.Member] = memberLimit;
 
             SyntaxNode root = context.Tree.GetRoot(context.CancellationToken);
 
@@ -215,9 +215,9 @@ namespace Kuker.Analyzers.Rules
 
             while (node != null)
             {
-                if (IsMemberBody(token, node, child))
+                if (IsMember(token, node, child))
                 {
-                    return BlankLineContext.MemberBody;
+                    return BlankLineContext.Member;
                 }
 
                 if (node is BaseTypeDeclarationSyntax typeDeclaration
@@ -245,7 +245,7 @@ namespace Kuker.Analyzers.Rules
             return BlankLineContext.Global;
         }
 
-        private static bool IsMemberBody(SyntaxToken token, SyntaxNode node, SyntaxNode child)
+        private static bool IsMember(SyntaxToken token, SyntaxNode node, SyntaxNode child)
         {
             if (node is ArrowExpressionClauseSyntax arrowClause)
             {

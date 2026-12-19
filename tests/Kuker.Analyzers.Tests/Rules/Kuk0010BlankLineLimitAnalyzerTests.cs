@@ -105,7 +105,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0);
     }
 
     [Fact]
@@ -697,7 +697,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task ReportWhenBlankLinesExceedMemberBodyLimitInsideFileScopedNamespaceAsync()
+    public async Task ReportWhenBlankLinesExceedMemberLimitInsideFileScopedNamespaceAsync()
     {
         string testCode = """
             namespace Demo;
@@ -714,7 +714,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 5, nameSpace: 5, type: 5, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 5, type: 5, member: 1, expectedCount: 1);
     }
 
     [Fact]
@@ -925,11 +925,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 1, memberBody: -1, expectedCount: 1);
+        await RunAsync(testCode, type: 1, member: -1, expectedCount: 1);
     }
 
     [Fact]
-    public async Task NoReportWhenBlankLinesAreInFieldInitializerAndOnlyMemberBodyIsSetAsync()
+    public async Task NoReportWhenBlankLinesAreInFieldInitializerAndOnlyMemberIsSetAsync()
     {
         string testCode = """
             class Test
@@ -945,13 +945,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0);
+        await RunAsync(testCode, member: 0);
     }
 
-    // ---------- MemberBody ----------
+    // ---------- Member ----------
 
     [Fact]
-    public async Task ReportWhenBlankLineIsBetweenStatementsAndMemberBodyLimitIsZeroAsync()
+    public async Task ReportWhenBlankLineIsBetweenStatementsAndMemberLimitIsZeroAsync()
     {
         string testCode = """
             class Test
@@ -965,7 +965,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -984,11 +984,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0);
+        await RunAsync(testCode, member: 0);
     }
 
     [Fact]
-    public async Task ReportWhenBlankLinesExceedMemberBodyLimitAsync()
+    public async Task ReportWhenBlankLinesExceedMemberLimitAsync()
     {
         string testCode = """
             class Test
@@ -1003,11 +1003,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, expectedCount: 1);
     }
 
     [Fact]
-    public async Task NoReportWhenBlankLinesEqualMemberBodyLimitAsync()
+    public async Task NoReportWhenBlankLinesEqualMemberLimitAsync()
     {
         string testCode = """
             class Test
@@ -1021,7 +1021,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1);
+        await RunAsync(testCode, member: 1);
     }
 
     [Fact]
@@ -1038,7 +1038,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -1054,11 +1054,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 0, memberBody: -1, expectedCount: 1);
+        await RunAsync(testCode, type: 0, member: -1, expectedCount: 1);
     }
 
     [Fact]
-    public async Task NoReportWhenBlankLineIsBeforeMethodOpeningBraceAndOnlyMemberBodyIsSetAsync()
+    public async Task NoReportWhenBlankLineIsBeforeMethodOpeningBraceAndOnlyMemberIsSetAsync()
     {
         string testCode = """
             class Test
@@ -1070,7 +1070,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: -1, memberBody: 0);
+        await RunAsync(testCode, type: -1, member: 0);
     }
 
     [Fact]
@@ -1109,7 +1109,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 0, memberBody: -1);
+        await RunAsync(testCode, type: 0, member: -1);
     }
 
     [Theory]
@@ -1153,11 +1153,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 0, memberBody: -1, expectedCount: 1);
+        await RunAsync(testCode, type: 0, member: -1, expectedCount: 1);
     }
 
     [Fact]
-    public async Task NoReportWhenBlankLineIsBeforeExpressionBodyArrowAndOnlyMemberBodyIsSetAsync()
+    public async Task NoReportWhenBlankLineIsBeforeExpressionBodyArrowAndOnlyMemberIsSetAsync()
     {
         string testCode = """
             class Test
@@ -1168,7 +1168,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: -1, memberBody: 0);
+        await RunAsync(testCode, type: -1, member: 0);
     }
 
     [Fact]
@@ -1185,7 +1185,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -1203,7 +1203,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -1221,7 +1221,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -1242,7 +1242,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -1263,7 +1263,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -1281,7 +1281,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -1304,7 +1304,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 2);
+        await RunAsync(testCode, member: 0, expectedCount: 2);
     }
 
     [Fact]
@@ -1327,11 +1327,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
-    public async Task ReportWhenBlankLinesAreInNestedBlocksOfMemberBodyAsync()
+    public async Task ReportWhenBlankLinesAreInNestedBlocksOfMemberAsync()
     {
         string testCode = """
             class Test
@@ -1354,11 +1354,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
-    public async Task ReportWhenBlankLinesAreInObjectInitializerInsideMemberBodyAsync()
+    public async Task ReportWhenBlankLinesAreInObjectInitializerInsideMemberAsync()
     {
         string testCode = """
             class Test
@@ -1375,7 +1375,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -1395,7 +1395,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -1415,11 +1415,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 5, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, type: 5, member: 0, expectedCount: 1);
     }
 
     [Fact]
-    public async Task NoReportWhenBlankLinesAreInLambdaInsideFieldInitializerAndMemberBodyIsDisabledAsync()
+    public async Task NoReportWhenBlankLinesAreInLambdaInsideFieldInitializerAndMemberIsDisabledAsync()
     {
         string testCode = """
             using System;
@@ -1435,13 +1435,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 0, memberBody: -1);
+        await RunAsync(testCode, type: 0, member: -1);
     }
 
     // ---------- Precedence and independence ----------
 
     [Fact]
-    public async Task ReportOnlyInsideMemberBodyWhenTypeIsDisabledAsync()
+    public async Task ReportOnlyInsideMemberWhenTypeIsDisabledAsync()
     {
         string testCode = """
             class Test
@@ -1461,11 +1461,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: -1, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, type: -1, member: 0, expectedCount: 1);
     }
 
     [Fact]
-    public async Task ReportOnlyBetweenMembersWhenMemberBodyIsDisabledAsync()
+    public async Task ReportOnlyBetweenMembersWhenMemberIsDisabledAsync()
     {
         string testCode = """
             class Test
@@ -1485,7 +1485,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 0, memberBody: -1, expectedCount: 1);
+        await RunAsync(testCode, type: 0, member: -1, expectedCount: 1);
     }
 
     [Fact]
@@ -1534,7 +1534,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 5, nameSpace: 5, type: 5, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 5, type: 5, member: 1, expectedCount: 1);
     }
 
     [Fact]
@@ -1572,7 +1572,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 1, nameSpace: 1, type: 1, memberBody: 0, expectedCount: 4);
+        await RunAsync(testCode, global: 1, nameSpace: 1, type: 1, member: 0, expectedCount: 4);
     }
 
     [Fact]
@@ -1606,7 +1606,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 1, nameSpace: 1, type: 1, memberBody: 0);
+        await RunAsync(testCode, global: 1, nameSpace: 1, type: 1, member: 0);
     }
 
     [Fact]
@@ -1642,13 +1642,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: -1, nameSpace: -1, type: -1, memberBody: -1);
+        await RunAsync(testCode, global: -1, nameSpace: -1, type: -1, member: -1);
     }
 
     // ---------- Context priority inside nested constructs ----------
 
     [Fact]
-    public async Task NoReportWhenMemberBodyLimitIsUsedInsideNestedBlocksAsync()
+    public async Task NoReportWhenMemberLimitIsUsedInsideNestedBlocksAsync()
     {
         string testCode = """
             class Test
@@ -1665,11 +1665,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 0, memberBody: 2);
+        await RunAsync(testCode, type: 0, member: 2);
     }
 
     [Fact]
-    public async Task NoReportWhenMemberBodyLimitIsUsedInsideLambdaAsync()
+    public async Task NoReportWhenMemberLimitIsUsedInsideLambdaAsync()
     {
         string testCode = """
             using System;
@@ -1689,7 +1689,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 0, memberBody: 2);
+        await RunAsync(testCode, type: 0, member: 2);
     }
 
     [Fact]
@@ -1737,7 +1737,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     // ---------- Disabling with -1 ----------
 
     [Fact]
-    public async Task NoReportWhenMemberBodyLimitIsDisabledInsideNestedBlocksAsync()
+    public async Task NoReportWhenMemberLimitIsDisabledInsideNestedBlocksAsync()
     {
         string testCode = """
             class Test
@@ -1756,7 +1756,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 0, memberBody: -1);
+        await RunAsync(testCode, type: 0, member: -1);
     }
 
     [Fact]
@@ -1833,7 +1833,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task ReportWhenMemberBodyLimitIsExceededBeforeNestedBlockClosingBraceAsync()
+    public async Task ReportWhenMemberLimitIsExceededBeforeNestedBlockClosingBraceAsync()
     {
         string testCode = """
             class Test
@@ -1850,7 +1850,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: 0, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, type: 0, member: 1, expectedCount: 1);
     }
 
     [Fact]
@@ -1896,7 +1896,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, expectedCount: 1);
     }
 
     [Fact]
@@ -1920,7 +1920,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, expectedCount: 1);
     }
 
     [Fact]
@@ -1953,7 +1953,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, expectedCount: 1);
     }
 
     [Fact]
@@ -1985,7 +1985,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 2);
+        await RunAsync(testCode, member: 1, expectedCount: 2);
     }
 
     [Fact]
@@ -2024,7 +2024,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 3);
+        await RunAsync(testCode, member: 1, expectedCount: 3);
     }
 
     [Fact]
@@ -2056,7 +2056,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 2);
+        await RunAsync(testCode, member: 1, expectedCount: 2);
     }
 
     [Fact]
@@ -2086,7 +2086,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 2);
+        await RunAsync(testCode, member: 1, expectedCount: 2);
     }
 
     [Fact]
@@ -2121,7 +2121,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 2);
+        await RunAsync(testCode, member: 1, expectedCount: 2);
     }
 
     [Fact]
@@ -2146,7 +2146,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, expectedCount: 1);
     }
 
     [Fact]
@@ -2170,7 +2170,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, expectedCount: 1);
     }
 
     // ---------- Comments and directives ----------
@@ -2199,7 +2199,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task ReportWhenBlankLinesExceedLimitBeforeIfDirectiveInsideMemberBodyAsync()
+    public async Task ReportWhenBlankLinesExceedLimitBeforeIfDirectiveInsideMemberAsync()
     {
         string testCode = """
             class Test
@@ -2216,11 +2216,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, expectedCount: 1);
     }
 
     [Fact]
-    public async Task NoReportWhenCommentSeparatesBlankLinesInsideMemberBodyAsync()
+    public async Task NoReportWhenCommentSeparatesBlankLinesInsideMemberAsync()
     {
         string testCode = """
             class Test
@@ -2236,7 +2236,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, memberBody: 1);
+        await RunAsync(testCode, member: 1);
     }
 
     // ---------- End of file ----------
@@ -2254,7 +2254,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     {
         string testCode = "using System;\n\n{|#0:|}";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2310,7 +2310,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "\n" +
             "{|#0:|}";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2328,7 +2328,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "\n" +
             "{|#0:|}";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2342,7 +2342,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "\n" +
             "{|#0:|}";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2357,7 +2357,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "\n" +
             "{|#0:|}";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 1);
     }
 
     [Fact]
@@ -2581,7 +2581,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task ReportWhenMemberBodyLimitIsNotSetAndInheritsGlobalLimitAsync()
+    public async Task ReportWhenMemberLimitIsNotSetAndInheritsGlobalLimitAsync()
     {
         string testCode = """
             class Test
@@ -2636,7 +2636,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenMemberBodyLimitIsExplicitlyDisabledAndGlobalLimitIsSetAsync()
+    public async Task NoReportWhenMemberLimitIsExplicitlyDisabledAndGlobalLimitIsSetAsync()
     {
         string testCode = """
             class Test
@@ -2651,7 +2651,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 0, memberBody: -1);
+        await RunAsync(testCode, global: 0, member: -1);
     }
 
     [Fact]
@@ -2671,7 +2671,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenMemberBodyLimitDoesNotInheritTypeLimitAsync()
+    public async Task NoReportWhenMemberLimitDoesNotInheritTypeLimitAsync()
     {
         string testCode = """
             class Test
@@ -2690,7 +2690,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     }
 
     [Fact]
-    public async Task NoReportWhenTypeLimitDoesNotInheritMemberBodyLimitAsync()
+    public async Task NoReportWhenTypeLimitDoesNotInheritMemberLimitAsync()
     {
         string testCode = """
             class Test
@@ -2702,7 +2702,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 5, memberBody: 0);
+        await RunAsync(testCode, global: 5, member: 0);
     }
 
     [Fact]
@@ -2841,7 +2841,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     [InlineData("-2")]
     [InlineData("")]
     [InlineData("1.5")]
-    public async Task ReportWhenMemberBodyLimitIsInvalidAndFallsBackToGlobalLimitAsync(string value)
+    public async Task ReportWhenMemberLimitIsInvalidAndFallsBackToGlobalLimitAsync(string value)
     {
         string testCode = """
             class Test
@@ -2982,7 +2982,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, memberBody: 0, expectedCount: 5);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 5);
     }
 
     [Fact]
@@ -3048,7 +3048,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         int? global = null,
         int? nameSpace = null,
         int? type = null,
-        int? memberBody = null,
+        int? member = null,
         int expectedCount = 0,
         object[]? messageArguments = null,
         CompilerDiagnostics? compilerDiagnostics = null
@@ -3071,9 +3071,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             lines.Add($"{Kuk0010BlankLinesOption.TYPE_KEY} = {type.Value}");
         }
 
-        if (memberBody.HasValue)
+        if (member.HasValue)
         {
-            lines.Add($"{Kuk0010BlankLinesOption.MEMBER_KEY} = {memberBody.Value}");
+            lines.Add($"{Kuk0010BlankLinesOption.MEMBER_KEY} = {member.Value}");
         }
 
         await RunWithConfigAsync(
@@ -3233,7 +3233,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         {
             if ((node is ArrowExpressionClauseSyntax arrowClause && token != arrowClause.ArrowToken)
                 || (child == null && IsExpressionBodyTerminator(token, node))
-                || (child != null && IsMemberBody(token, node, child)))
+                || (child != null && IsMember(token, node, child)))
             {
                 return 3;
             }
@@ -3276,7 +3276,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         };
     }
 
-    private static bool IsMemberBody(SyntaxToken token, SyntaxNode node, SyntaxNode child)
+    private static bool IsMember(SyntaxToken token, SyntaxNode node, SyntaxNode child)
     {
         BlockSyntax? body = node switch
         {
