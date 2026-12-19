@@ -2,6 +2,8 @@
 // This file is licensed under the MIT License.
 // See the LICENSE file in the project root for full license information.
 
+using System.Globalization;
+
 namespace Kuker.Core.Options
 {
     /// <summary>
@@ -43,7 +45,7 @@ namespace Kuker.Core.Options
         public static bool TryParse(string value, out int limit)
         {
             if (value != null
-                && int.TryParse(value.Trim(), out limit)
+                && int.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out limit)
                 && limit >= DISABLED)
             {
                 return true;

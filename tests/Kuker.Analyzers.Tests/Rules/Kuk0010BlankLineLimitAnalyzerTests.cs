@@ -2,6 +2,7 @@
 // This file is licensed under the MIT License.
 // See the LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Kuker.Analyzers.Rules;
@@ -18,6 +19,28 @@ namespace Kuker.Analyzers.Tests.Rules;
 
 public class Kuk0010BlankLineLimitAnalyzerTests
 {
+    [Fact]
+    public void TryParseUsesInvariantCulture()
+    {
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
+        CultureInfo customCulture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        customCulture.NumberFormat = (NumberFormatInfo)customCulture.NumberFormat.Clone();
+        customCulture.NumberFormat.NegativeSign = "~";
+
+        try
+        {
+            CultureInfo.CurrentCulture = customCulture;
+
+            Assert.True(Kuk0010BlankLinesOption.TryParse("-1", out int limit));
+            Assert.Equal(Kuk0010BlankLinesOption.DISABLED, limit);
+            Assert.False(Kuk0010BlankLinesOption.TryParse("~1", out _));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
     // ---------- General ----------
 
     [Fact]
