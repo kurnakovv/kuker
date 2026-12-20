@@ -71,21 +71,43 @@ namespace Kuker.Analyzers.Rules
         {
             AnalyzerConfigOptions options = context.Options.AnalyzerConfigOptionsProvider.GetOptions(context.Tree);
 
-            (int Limit, string Key) globalLimit = ReadLimit(options, Kuk0010BlankLinesOption.GLOBAL_KEY, (Kuk0010BlankLinesOption.DISABLED, Kuk0010BlankLinesOption.GLOBAL_KEY));
-            (int Limit, string Key) namespaceLimit = ReadLimit(options, Kuk0010BlankLinesOption.NAMESPACE_KEY, globalLimit);
-            (int Limit, string Key) typeLimit = ReadLimit(options, Kuk0010BlankLinesOption.TYPE_KEY, globalLimit);
-            (int Limit, string Key) memberLimit = ReadLimit(options, Kuk0010BlankLinesOption.MEMBER_KEY, globalLimit);
+            (int Limit, BlankLineContext ConfiguredBy) globalLimit = ReadLimit(
+                options,
+                Kuk0010BlankLinesOption.GLOBAL_KEY,
+                BlankLineContext.Global,
+                (Kuk0010BlankLinesOption.DISABLED, BlankLineContext.Global)
+            );
+            (int Limit, BlankLineContext ConfiguredBy) namespaceLimit = ReadLimit(
+                options,
+                Kuk0010BlankLinesOption.NAMESPACE_KEY,
+                BlankLineContext.Namespace,
+                globalLimit
+            );
+            (int Limit, BlankLineContext ConfiguredBy) typeLimit = ReadLimit(
+                options,
+                Kuk0010BlankLinesOption.TYPE_KEY,
+                BlankLineContext.Type,
+                globalLimit
+            );
+            (int Limit, BlankLineContext ConfiguredBy) memberLimit = ReadLimit(
+                options,
+                Kuk0010BlankLinesOption.MEMBER_KEY,
+                BlankLineContext.Member,
+                globalLimit
+            );
 
             if (globalLimit.Limit < 0 && namespaceLimit.Limit < 0 && typeLimit.Limit < 0 && memberLimit.Limit < 0)
             {
                 return;
             }
 
-            (int Limit, string Key)[] limits = new (int Limit, string Key)[4];
-            limits[(int)BlankLineContext.Global] = globalLimit;
-            limits[(int)BlankLineContext.Namespace] = namespaceLimit;
-            limits[(int)BlankLineContext.Type] = typeLimit;
-            limits[(int)BlankLineContext.Member] = memberLimit;
+            Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)> limits = new Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)>
+            {
+                [BlankLineContext.Global] = globalLimit,
+                [BlankLineContext.Namespace] = namespaceLimit,
+                [BlankLineContext.Type] = typeLimit,
+                [BlankLineContext.Member] = memberLimit,
+            };
 
             SyntaxNode root = context.Tree.GetRoot(context.CancellationToken);
 
@@ -95,18 +117,27 @@ namespace Kuker.Analyzers.Rules
             }
         }
 
-        private static (int Limit, string Key) ReadLimit(AnalyzerConfigOptions options, string key, (int Limit, string Key) fallback)
+        private static (int Limit, BlankLineContext ConfiguredBy) ReadLimit(
+            AnalyzerConfigOptions options,
+            string key,
+            BlankLineContext context,
+            (int Limit, BlankLineContext ConfiguredBy) fallback
+        )
         {
             if (options.TryGetValue(key, out string value)
                 && Kuk0010BlankLinesOption.TryParse(value, out int limit))
             {
-                return (limit, key);
+                return (limit, context);
             }
 
             return fallback;
         }
 
-        private static void AnalyzeLeadingTrivia(SyntaxTreeAnalysisContext context, SyntaxToken token, (int Limit, string Key)[] limits)
+        private static void AnalyzeLeadingTrivia(
+            SyntaxTreeAnalysisContext context,
+            SyntaxToken token,
+            Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)> limits
+        )
         {
             int blankLines = 0;
             bool lineHasContent = false;
@@ -169,7 +200,7 @@ namespace Kuker.Analyzers.Rules
             SyntaxToken token,
             int blankLines,
             List<TextSpan> blankLineSpans,
-            (int Limit, string Key)[] limits
+            Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)> limits
         )
         {
             if (blankLines <= 0)
@@ -177,7 +208,7 @@ namespace Kuker.Analyzers.Rules
                 return;
             }
 
-            (int limit, string key) = limits[(int)GetContext(token)];
+            (int limit, BlankLineContext configuredBy) = limits[GetContext(token)];
 
             if (limit < 0 || blankLines <= limit)
             {
@@ -195,7 +226,7 @@ namespace Kuker.Analyzers.Rules
                     Location.Create(context.Tree, diagnosticSpan),
                     blankLines,
                     limit,
-                    key.Substring(key.LastIndexOf('.') + 1)
+                    configuredBy.ToString().ToLowerInvariant()
                 )
             );
         }
