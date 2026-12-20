@@ -42,6 +42,14 @@ namespace Kuker.Analyzers.Rules
             helpLinkUri: "https://github.com/kurnakovv/kuker/wiki/KUK0010"
         );
 
+        private static readonly BlankLineContext[] s_contexts =
+        {
+            BlankLineContext.Global,
+            BlankLineContext.Namespace,
+            BlankLineContext.Type,
+            BlankLineContext.Member,
+        };
+
         private enum BlankLineContext
         {
             Global = 0,
@@ -71,39 +79,21 @@ namespace Kuker.Analyzers.Rules
         {
             AnalyzerConfigOptions options = context.Options.AnalyzerConfigOptionsProvider.GetOptions(context.Tree);
 
-            (int Limit, BlankLineContext ConfiguredBy) globalLimit = ReadLimit(
-                options,
-                BlankLineContext.Global,
-                (Kuk0010BlankLinesOption.DISABLED, BlankLineContext.Global)
-            );
-            (int Limit, BlankLineContext ConfiguredBy) namespaceLimit = ReadLimit(
-                options,
-                BlankLineContext.Namespace,
-                globalLimit
-            );
-            (int Limit, BlankLineContext ConfiguredBy) typeLimit = ReadLimit(
-                options,
-                BlankLineContext.Type,
-                globalLimit
-            );
-            (int Limit, BlankLineContext ConfiguredBy) memberLimit = ReadLimit(
-                options,
-                BlankLineContext.Member,
-                globalLimit
-            );
+            Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)> limits = new Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)>();
 
-            if (globalLimit.Limit < 0 && namespaceLimit.Limit < 0 && typeLimit.Limit < 0 && memberLimit.Limit < 0)
+            foreach (BlankLineContext blankLineContext in s_contexts)
+            {
+                (int Limit, BlankLineContext ConfiguredBy) fallback = blankLineContext == BlankLineContext.Global
+                    ? (Kuk0010BlankLinesOption.DISABLED, BlankLineContext.Global)
+                    : limits[BlankLineContext.Global];
+
+                limits.Add(blankLineContext, ReadLimit(options, blankLineContext, fallback));
+            }
+
+            if (limits.Values.All(limit => limit.Limit < 0))
             {
                 return;
             }
-
-            Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)> limits = new Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)>
-            {
-                [BlankLineContext.Global] = globalLimit,
-                [BlankLineContext.Namespace] = namespaceLimit,
-                [BlankLineContext.Type] = typeLimit,
-                [BlankLineContext.Member] = memberLimit,
-            };
 
             SyntaxNode root = context.Tree.GetRoot(context.CancellationToken);
 
