@@ -73,25 +73,21 @@ namespace Kuker.Analyzers.Rules
 
             (int Limit, BlankLineContext ConfiguredBy) globalLimit = ReadLimit(
                 options,
-                Kuk0010BlankLinesOption.GLOBAL_KEY,
                 BlankLineContext.Global,
                 (Kuk0010BlankLinesOption.DISABLED, BlankLineContext.Global)
             );
             (int Limit, BlankLineContext ConfiguredBy) namespaceLimit = ReadLimit(
                 options,
-                Kuk0010BlankLinesOption.NAMESPACE_KEY,
                 BlankLineContext.Namespace,
                 globalLimit
             );
             (int Limit, BlankLineContext ConfiguredBy) typeLimit = ReadLimit(
                 options,
-                Kuk0010BlankLinesOption.TYPE_KEY,
                 BlankLineContext.Type,
                 globalLimit
             );
             (int Limit, BlankLineContext ConfiguredBy) memberLimit = ReadLimit(
                 options,
-                Kuk0010BlankLinesOption.MEMBER_KEY,
                 BlankLineContext.Member,
                 globalLimit
             );
@@ -119,18 +115,39 @@ namespace Kuker.Analyzers.Rules
 
         private static (int Limit, BlankLineContext ConfiguredBy) ReadLimit(
             AnalyzerConfigOptions options,
-            string key,
             BlankLineContext context,
             (int Limit, BlankLineContext ConfiguredBy) fallback
         )
         {
-            if (options.TryGetValue(key, out string value)
+            if (options.TryGetValue(GetOptionKey(context), out string value)
                 && Kuk0010BlankLinesOption.TryParse(value, out int limit))
             {
                 return (limit, context);
             }
 
             return fallback;
+        }
+
+        private static string GetOptionKey(BlankLineContext context)
+        {
+            if (context == BlankLineContext.Global)
+            {
+                return Kuk0010BlankLinesOption.GLOBAL_KEY;
+            }
+            else if (context == BlankLineContext.Namespace)
+            {
+                return Kuk0010BlankLinesOption.NAMESPACE_KEY;
+            }
+            else if (context == BlankLineContext.Type)
+            {
+                return Kuk0010BlankLinesOption.TYPE_KEY;
+            }
+            else if (context == BlankLineContext.Member)
+            {
+                return Kuk0010BlankLinesOption.MEMBER_KEY;
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(context), context, null);
         }
 
         private static void AnalyzeLeadingTrivia(
@@ -226,9 +243,31 @@ namespace Kuker.Analyzers.Rules
                     Location.Create(context.Tree, diagnosticSpan),
                     blankLines,
                     limit,
-                    configuredBy.ToString().ToLowerInvariant()
+                    GetContextName(configuredBy)
                 )
             );
+        }
+
+        private static string GetContextName(BlankLineContext context)
+        {
+            if (context == BlankLineContext.Global)
+            {
+                return "global";
+            }
+            else if (context == BlankLineContext.Namespace)
+            {
+                return "namespace";
+            }
+            else if (context == BlankLineContext.Type)
+            {
+                return "type";
+            }
+            else if (context == BlankLineContext.Member)
+            {
+                return "member";
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(context), context, null);
         }
 
         private static BlankLineContext GetContext(SyntaxToken token)
