@@ -50,14 +50,6 @@ namespace Kuker.Analyzers.Rules
             BlankLineContext.Member,
         };
 
-        private enum BlankLineContext
-        {
-            Global = 0,
-            Namespace = 1,
-            Type = 2,
-            Member = 3,
-        }
-
         /// <summary>
         /// SupportedDiagnostics.
         /// </summary>
@@ -109,35 +101,13 @@ namespace Kuker.Analyzers.Rules
             BlankLineLimit fallback
         )
         {
-            if (options.TryGetValue(GetOptionKey(context), out string value)
+            if (options.TryGetValue(Kuk0010BlankLinesOption.GetKey(context), out string value)
                 && Kuk0010BlankLinesOption.TryParse(value, out int limit))
             {
                 return new BlankLineLimit(limit, context);
             }
 
             return fallback;
-        }
-
-        private static string GetOptionKey(BlankLineContext context)
-        {
-            if (context == BlankLineContext.Global)
-            {
-                return Kuk0010BlankLinesOption.GLOBAL_KEY;
-            }
-            else if (context == BlankLineContext.Namespace)
-            {
-                return Kuk0010BlankLinesOption.NAMESPACE_KEY;
-            }
-            else if (context == BlankLineContext.Type)
-            {
-                return Kuk0010BlankLinesOption.TYPE_KEY;
-            }
-            else if (context == BlankLineContext.Member)
-            {
-                return Kuk0010BlankLinesOption.MEMBER_KEY;
-            }
-
-            throw new ArgumentOutOfRangeException(nameof(context), context, null);
         }
 
         private static void AnalyzeLeadingTrivia(
@@ -234,31 +204,9 @@ namespace Kuker.Analyzers.Rules
                     Location.Create(context.Tree, diagnosticSpan),
                     blankLines,
                     limit,
-                    GetContextName(limitConfiguration.ConfiguredBy)
+                    Kuk0010BlankLinesOption.GetName(limitConfiguration.ConfiguredBy)
                 )
             );
-        }
-
-        private static string GetContextName(BlankLineContext context)
-        {
-            if (context == BlankLineContext.Global)
-            {
-                return "global";
-            }
-            else if (context == BlankLineContext.Namespace)
-            {
-                return "namespace";
-            }
-            else if (context == BlankLineContext.Type)
-            {
-                return "type";
-            }
-            else if (context == BlankLineContext.Member)
-            {
-                return "member";
-            }
-
-            throw new ArgumentOutOfRangeException(nameof(context), context, null);
         }
 
         private static BlankLineContext GetContext(SyntaxToken token)

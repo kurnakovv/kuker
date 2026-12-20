@@ -146,7 +146,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
         test.TestState.AnalyzerConfigFiles.Add((
             "/.editorconfig",
-            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GLOBAL_KEY} = 1"
+            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)} = 1"
         ));
         test.ExpectedDiagnostics.Add(
             new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
@@ -157,13 +157,18 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         await test.RunAsync();
     }
 
+    public static object[][] EffectiveOptionTestCases => new object[][]
+    {
+        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Namespace), "namespace Demo;\n\nclass Test { }", "0", "namespace" },
+        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", "0", "type" },
+        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member), "class Test { void Method() {\n\nint value = 0;\n} }", "0", "member" },
+        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", null, "global" },
+        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", "abc", "global" },
+        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", "-2", "global" },
+    };
+
     [Theory]
-    [InlineData(Kuk0010BlankLinesOption.NAMESPACE_KEY, "namespace Demo;\n\nclass Test { }", "0", "namespace")]
-    [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", "0", "type")]
-    [InlineData(Kuk0010BlankLinesOption.MEMBER_KEY, "class Test { void Method() {\n\nint value = 0;\n} }", "0", "member")]
-    [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", null, "global")]
-    [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", "abc", "global")]
-    [InlineData(Kuk0010BlankLinesOption.TYPE_KEY, "class Test {\n\nint value;\n}", "-2", "global")]
+    [MemberData(nameof(EffectiveOptionTestCases))]
     public async Task DiagnosticMessageIdentifiesTheEffectiveOptionAsync(string optionKey, string source, string? value, string expectedKey)
     {
         CSharpAnalyzerTest<Kuk0010BlankLineLimitAnalyzer, DefaultVerifier> test = new()
@@ -172,7 +177,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
         };
 
-        string config = $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GLOBAL_KEY} = 0";
+        string config = $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)} = 0";
         if (value != null)
         {
             config += $"\n{optionKey} = {value}";
@@ -201,7 +206,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
         test.TestState.AnalyzerConfigFiles.Add((
             "/.editorconfig",
-            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GLOBAL_KEY} = 0"
+            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)} = 0"
         ));
         test.ExpectedDiagnostics.Add(
             new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
@@ -1086,7 +1091,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
         test.TestState.AnalyzerConfigFiles.Add((
             "/.editorconfig",
-            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.MEMBER_KEY} = 0\n{Kuk0010BlankLinesOption.TYPE_KEY} = -1"
+            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member)} = 0\n{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type)} = -1"
         ));
         test.ExpectedDiagnostics.Add(
             new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
@@ -1130,7 +1135,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
         test.TestState.AnalyzerConfigFiles.Add((
             "/.editorconfig",
-            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.MEMBER_KEY} = 0\n{Kuk0010BlankLinesOption.TYPE_KEY} = -1"
+            $"root = true\n\n[*.cs]\n{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member)} = 0\n{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type)} = -1"
         ));
         test.ExpectedDiagnostics.Add(
             new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
@@ -2813,7 +2818,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.NAMESPACE_KEY, value), expectedCount: 1);
+        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Namespace), value), expectedCount: 1);
     }
 
     [Theory]
@@ -2833,7 +2838,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.TYPE_KEY, value), expectedCount: 1);
+        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), value), expectedCount: 1);
     }
 
     [Theory]
@@ -2856,7 +2861,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.MEMBER_KEY, value), expectedCount: 1);
+        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member), value), expectedCount: 1);
     }
 
     [Theory]
@@ -2876,7 +2881,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.TYPE_KEY} = {value}");
+        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type)} = {value}");
     }
 
     // ---------- Configuration ----------
@@ -2896,7 +2901,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             using System.Linq;
             """;
 
-        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.GLOBAL_KEY} = {value}");
+        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)} = {value}");
     }
 
     [Fact]
@@ -2910,10 +2915,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             """;
 
         string config = $$"""
-            {{Kuk0010BlankLinesOption.GLOBAL_KEY}} = 3
+            {{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)}} = 3
 
             [Test0.cs]
-            {{Kuk0010BlankLinesOption.GLOBAL_KEY}} = 1
+            {{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)}} = 1
             """;
 
         await RunWithConfigAsync(testCode, config, expectedCount: 1);
@@ -2932,7 +2937,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
         string config = $$"""
             [Other.cs]
-            {{Kuk0010BlankLinesOption.GLOBAL_KEY}} = 0
+            {{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)}} = 0
             """;
 
         await RunWithConfigAsync(testCode, config);
@@ -2950,10 +2955,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             """;
 
         string config = $$"""
-            {{Kuk0010BlankLinesOption.GLOBAL_KEY}} = 0
+            {{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)}} = 0
 
             [Test0.cs]
-            {{Kuk0010BlankLinesOption.GLOBAL_KEY}} = -1
+            {{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)}} = -1
             """;
 
         await RunWithConfigAsync(testCode, config);
@@ -3021,7 +3026,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {|#0:using|} System.Linq;
             """;
 
-        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.GLOBAL_KEY} =    1   ", expectedCount: 1);
+        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)} =    1   ", expectedCount: 1);
     }
 
     [Fact]
@@ -3040,7 +3045,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
     private static string CreateConfig(int global, string key, string value)
     {
-        return $"{Kuk0010BlankLinesOption.GLOBAL_KEY} = {global}{Environment.NewLine}{key} = {value}";
+        return $"{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)} = {global}{Environment.NewLine}{key} = {value}";
     }
 
     private static async Task RunAsync(
@@ -3058,22 +3063,22 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
         if (global.HasValue)
         {
-            lines.Add($"{Kuk0010BlankLinesOption.GLOBAL_KEY} = {global.Value}");
+            lines.Add($"{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)} = {global.Value}");
         }
 
         if (nameSpace.HasValue)
         {
-            lines.Add($"{Kuk0010BlankLinesOption.NAMESPACE_KEY} = {nameSpace.Value}");
+            lines.Add($"{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Namespace)} = {nameSpace.Value}");
         }
 
         if (type.HasValue)
         {
-            lines.Add($"{Kuk0010BlankLinesOption.TYPE_KEY} = {type.Value}");
+            lines.Add($"{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type)} = {type.Value}");
         }
 
         if (member.HasValue)
         {
-            lines.Add($"{Kuk0010BlankLinesOption.MEMBER_KEY} = {member.Value}");
+            lines.Add($"{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member)} = {member.Value}");
         }
 
         await RunWithConfigAsync(
@@ -3173,10 +3178,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     {
         string key = context switch
         {
-            1 => Kuk0010BlankLinesOption.NAMESPACE_KEY,
-            2 => Kuk0010BlankLinesOption.TYPE_KEY,
-            3 => Kuk0010BlankLinesOption.MEMBER_KEY,
-            _ => Kuk0010BlankLinesOption.GLOBAL_KEY,
+            1 => Kuk0010BlankLinesOption.GetKey(BlankLineContext.Namespace),
+            2 => Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type),
+            3 => Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member),
+            _ => Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global),
         };
         int global = Kuk0010BlankLinesOption.DISABLED;
         int? specific = null;
@@ -3204,7 +3209,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 continue;
             }
 
-            if (optionKey == Kuk0010BlankLinesOption.GLOBAL_KEY)
+            if (optionKey == Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global))
             {
                 global = limit;
             }

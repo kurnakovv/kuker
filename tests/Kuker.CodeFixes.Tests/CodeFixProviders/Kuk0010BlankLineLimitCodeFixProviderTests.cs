@@ -110,7 +110,7 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
             using System.Linq;
             """;
 
-        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GLOBAL_KEY, 1);
+        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global), 1);
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
         string testCode = "class Test\n{\n    int first;\n{|#0: \t\n    \n|}    int second;\n}";
         string fixedCode = "class Test\n{\n    int first;\n    int second;\n}";
 
-        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.TYPE_KEY, 0);
+        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), 0);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
         string testCode = "using System;\n{|#0:\n|}";
         string fixedCode = "using System;\n";
 
-        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GLOBAL_KEY, 0);
+        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global), 0);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
         string testCode = "{|#0:  \t|}";
         string fixedCode = string.Empty;
 
-        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GLOBAL_KEY, 0);
+        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global), 0);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
         string testCode = "using System;\n{|#0: \t|}";
         string fixedCode = "using System;\n";
 
-        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GLOBAL_KEY, 0);
+        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global), 0);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
             "{\n" +
             "}\n";
 
-        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.NAMESPACE_KEY, 0);
+        await RunAsync(testCode, fixedCode, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Namespace), 0);
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public class Kuk0010BlankLineLimitCodeFixProviderTests
             NumberOfFixAllIterations = 1,
         };
 
-        AddAnalyzerConfig(test, Kuk0010BlankLinesOption.GLOBAL_KEY, 0);
+        AddAnalyzerConfig(test, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global), 0);
         AddExpectedDiagnostic(test, 0);
         AddExpectedDiagnostic(test, 1);
 
