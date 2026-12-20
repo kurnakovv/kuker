@@ -79,18 +79,18 @@ namespace Kuker.Analyzers.Rules
         {
             AnalyzerConfigOptions options = context.Options.AnalyzerConfigOptionsProvider.GetOptions(context.Tree);
 
-            Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)> limits = new Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)>();
+            Dictionary<BlankLineContext, BlankLineLimit> limits = new Dictionary<BlankLineContext, BlankLineLimit>();
 
             foreach (BlankLineContext blankLineContext in s_contexts)
             {
-                (int Limit, BlankLineContext ConfiguredBy) fallback = blankLineContext == BlankLineContext.Global
-                    ? (Kuk0010BlankLinesOption.DISABLED, BlankLineContext.Global)
+                BlankLineLimit fallback = blankLineContext == BlankLineContext.Global
+                    ? new BlankLineLimit(Kuk0010BlankLinesOption.DISABLED, BlankLineContext.Global)
                     : limits[BlankLineContext.Global];
 
                 limits.Add(blankLineContext, ReadLimit(options, blankLineContext, fallback));
             }
 
-            if (limits.Values.All(limit => limit.Limit < 0))
+            if (limits.Values.All(limit => limit.Value < 0))
             {
                 return;
             }
@@ -103,16 +103,16 @@ namespace Kuker.Analyzers.Rules
             }
         }
 
-        private static (int Limit, BlankLineContext ConfiguredBy) ReadLimit(
+        private static BlankLineLimit ReadLimit(
             AnalyzerConfigOptions options,
             BlankLineContext context,
-            (int Limit, BlankLineContext ConfiguredBy) fallback
+            BlankLineLimit fallback
         )
         {
             if (options.TryGetValue(GetOptionKey(context), out string value)
                 && Kuk0010BlankLinesOption.TryParse(value, out int limit))
             {
-                return (limit, context);
+                return new BlankLineLimit(limit, context);
             }
 
             return fallback;
@@ -143,7 +143,7 @@ namespace Kuker.Analyzers.Rules
         private static void AnalyzeLeadingTrivia(
             SyntaxTreeAnalysisContext context,
             SyntaxToken token,
-            Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)> limits
+            Dictionary<BlankLineContext, BlankLineLimit> limits
         )
         {
             int blankLines = 0;
@@ -207,7 +207,7 @@ namespace Kuker.Analyzers.Rules
             SyntaxToken token,
             int blankLines,
             List<TextSpan> blankLineSpans,
-            Dictionary<BlankLineContext, (int Limit, BlankLineContext ConfiguredBy)> limits
+            Dictionary<BlankLineContext, BlankLineLimit> limits
         )
         {
             if (blankLines <= 0)
@@ -215,7 +215,8 @@ namespace Kuker.Analyzers.Rules
                 return;
             }
 
-            (int limit, BlankLineContext configuredBy) = limits[GetContext(token)];
+            BlankLineLimit limitConfiguration = limits[GetContext(token)];
+            int limit = limitConfiguration.Value;
 
             if (limit < 0 || blankLines <= limit)
             {
@@ -233,7 +234,7 @@ namespace Kuker.Analyzers.Rules
                     Location.Create(context.Tree, diagnosticSpan),
                     blankLines,
                     limit,
-                    GetContextName(configuredBy)
+                    GetContextName(limitConfiguration.ConfiguredBy)
                 )
             );
         }
@@ -382,6 +383,19 @@ namespace Kuker.Analyzers.Rules
                 && !closeBrace.IsKind(SyntaxKind.None)
                 && token.SpanStart > openBrace.SpanStart
                 && token.SpanStart <= closeBrace.SpanStart;
+        }
+
+        private sealed class BlankLineLimit
+        {
+            public BlankLineLimit(int value, BlankLineContext configuredBy)
+            {
+                Value = value;
+                ConfiguredBy = configuredBy;
+            }
+
+            public int Value { get; }
+
+            public BlankLineContext ConfiguredBy { get; }
         }
     }
 }
