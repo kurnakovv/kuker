@@ -879,7 +879,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     [InlineData("interface")]
     [InlineData("record")]
     [InlineData("record struct")]
-    public async Task ReportWhenBlankLinesExceedTypeLimitInEveryTypeKindAsync(string typeKeyword)
+    public async Task ReportWhenBlankLinesExceedTypeLimitForGivenTypeKeywordAsync(string typeKeyword)
     {
         string testCode = $$"""
             {{typeKeyword}} Test
