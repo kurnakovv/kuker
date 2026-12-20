@@ -14,14 +14,14 @@ namespace Kuker.Core.Options
     public static class Kuk0010BlankLinesOption
     {
         /// <summary>
-        /// Prefix for KUK0010 analyzer configuration keys.
-        /// </summary>
-        public const string KEY = "dotnet_diagnostic." + DiagnosticIdContant.KUK0010;
-
-        /// <summary>
         /// Value that disables enforcement for a context.
         /// </summary>
         public const int DISABLED = -1;
+
+        /// <summary>
+        /// Prefix for KUK0010 analyzer configuration keys.
+        /// </summary>
+        private const string KEY = "dotnet_diagnostic." + DiagnosticIdContant.KUK0010;
 
         /// <summary>
         /// Gets the display name for a blank-line context.
