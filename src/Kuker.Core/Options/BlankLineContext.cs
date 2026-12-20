@@ -10,15 +10,15 @@ namespace Kuker.Core.Options
     public enum BlankLineContext
     {
         /// <summary>Global source context.</summary>
-        Global,
+        Global = 0,
 
         /// <summary>Namespace declaration context.</summary>
-        Namespace,
+        Namespace = 1,
 
         /// <summary>Type declaration context.</summary>
-        Type,
+        Type = 2,
 
         /// <summary>Member context.</summary>
-        Member,
+        Member = 3,
     }
 }

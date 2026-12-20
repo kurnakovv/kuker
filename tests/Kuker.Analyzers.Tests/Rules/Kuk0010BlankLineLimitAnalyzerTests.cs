@@ -157,15 +157,18 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         await test.RunAsync();
     }
 
-    public static object[][] EffectiveOptionTestCases => new object[][]
+    public static TheoryData<string, string, string?, string> EffectiveOptionTestCases()
     {
-        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Namespace), "namespace Demo;\n\nclass Test { }", "0", "namespace" },
-        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", "0", "type" },
-        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member), "class Test { void Method() {\n\nint value = 0;\n} }", "0", "member" },
-        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", null, "global" },
-        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", "abc", "global" },
-        new object[] { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", "-2", "global" },
-    };
+        return new TheoryData<string, string, string?, string>
+        {
+            { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Namespace), "namespace Demo;\n\nclass Test { }", "0", "namespace" },
+            { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", "0", "type" },
+            { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member), "class Test { void Method() {\n\nint value = 0;\n} }", "0", "member" },
+            { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", null, "global" },
+            { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", "abc", "global" },
+            { Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), "class Test {\n\nint value;\n}", "-2", "global" },
+        };
+    }
 
     [Theory]
     [MemberData(nameof(EffectiveOptionTestCases))]
