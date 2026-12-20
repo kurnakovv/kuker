@@ -1,19 +1,14 @@
-// Copyright (c) 2026 kurnakovv
+﻿// Copyright (c) 2026 kurnakovv
 // This file is licensed under the MIT License.
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
-using System.Text;
-using System.Text.RegularExpressions;
 using Kuker.Analyzers.Rules;
 using Kuker.Core.Contants;
 using Kuker.Core.Options;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Testing;
-using Microsoft.CodeAnalysis.Text;
 
 namespace Kuker.Analyzers.Tests.Rules;
 
@@ -127,10 +122,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             using System;
 
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -227,9 +222,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "using System;\n" +
             "    \n" +
             "\t\n" +
-            "{|#0:using|} System.Linq;";
+            "using System.Linq;";
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -260,17 +255,17 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     [Fact]
     public async Task ReportWhenLineEndingIsLineFeedAsync()
     {
-        string testCode = "using System;\n\n\n{|#0:using|} System.Linq;";
+        string testCode = "using System;\n\n\nusing System.Linq;";
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
     public async Task ReportWhenLineEndingIsCarriageReturnLineFeedAsync()
     {
-        string testCode = "using System;\r\n\r\n\r\n{|#0:using|} System.Linq;";
+        string testCode = "using System;\r\n\r\n\r\nusing System.Linq;";
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -280,11 +275,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             using System;
 
 
-            {|#0:// Comment|}
+            // Comment
             using System.Linq;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -308,11 +303,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             using System;
 
 
-            {|#0:#nullable enable|}
+            #nullable enable
             using System.Linq;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -325,10 +320,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
 
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1, messageArguments: [5, 1, "global"]);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 7, 1)], messageArguments: [5, 1, "global"]);
     }
 
     [Fact]
@@ -338,15 +333,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             using System;
 
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
 
-            using System.Text;
+            
 
-
-            {|#1:using|} System.IO;
+            using System.IO;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 2);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1), (6, 1, 8, 1)]);
     }
 
     // ---------- Global ----------
@@ -357,10 +351,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             using System;
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
             """;
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 3, 1)]);
     }
 
     [Fact]
@@ -369,12 +363,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             using System;
 
-            {|#0:namespace|} Demo
+            namespace Demo
             {
             }
             """;
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 3, 1)]);
     }
 
     [Fact]
@@ -384,10 +378,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             using System;
 
 
-            {|#0:namespace|} Demo;
+            namespace Demo;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -396,10 +390,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
 
 
-            {|#0:using|} System;
+            using System;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(2, 1, 3, 1)]);
     }
 
     [Fact]
@@ -409,10 +403,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             var a = 1;
 
 
-            {|#0:var|} b = 2;
+            var b = 2;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1, compilerDiagnostics: CompilerDiagnostics.None);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1)], compilerDiagnostics: CompilerDiagnostics.None);
     }
 
     // ---------- Namespace ----------
@@ -428,13 +422,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 }
 
 
-                {|#0:class|} Test1
+                class Test1
                 {
                 }
             }
             """;
 
-        await RunAsync(testCode, nameSpace: 1, expectedCount: 1);
+        await RunAsync(testCode, nameSpace: 1, spans: [(7, 1, 8, 1)]);
     }
 
     [Fact]
@@ -464,13 +458,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {
                 using System;
 
-                {|#0:class|} Test
+                class Test
                 {
                 }
             }
             """;
 
-        await RunAsync(testCode, nameSpace: 0, expectedCount: 1);
+        await RunAsync(testCode, nameSpace: 0, spans: [(4, 1, 5, 1)]);
     }
 
     [Fact]
@@ -484,12 +478,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
 
 
-            {|#0:class|} Test1
+            class Test1
             {
             }
             """;
 
-        await RunAsync(testCode, nameSpace: 1, expectedCount: 1);
+        await RunAsync(testCode, nameSpace: 1, spans: [(7, 1, 8, 1)]);
     }
 
     [Fact]
@@ -521,13 +515,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             namespace Demo
             {
 
-                {|#0:class|} Test
+                class Test
                 {
                 }
             }
             """;
 
-        await RunAsync(testCode, nameSpace: 0, expectedCount: 1);
+        await RunAsync(testCode, nameSpace: 0, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -536,11 +530,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             namespace Demo
 
-            {|#0:{|}
+            {
             }
             """;
 
-        await RunAsync(testCode, global: 0, nameSpace: -1, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: -1, spans: [(2, 1, 3, 1)]);
     }
 
     [Fact]
@@ -562,11 +556,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             class Test
 
-            {|#0:{|}
+            {
             }
             """;
 
-        await RunAsync(testCode, global: 0, type: -1, expectedCount: 1);
+        await RunAsync(testCode, global: 0, type: -1, spans: [(2, 1, 3, 1)]);
     }
 
     [Fact]
@@ -590,12 +584,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {
                 class Test
 
-                {|#0:{|}
+                {
                 }
             }
             """;
 
-        await RunAsync(testCode, global: -1, nameSpace: 0, type: -1, expectedCount: 1);
+        await RunAsync(testCode, global: -1, nameSpace: 0, type: -1, spans: [(4, 1, 5, 1)]);
     }
 
     // ---------- File-scoped namespace ----------
@@ -606,14 +600,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             namespace Demo;
 
-            {|#0:using|} System;
+            using System;
 
-            {|#1:class|} Test
+            class Test
             {
             }
             """;
 
-        await RunAsync(testCode, global: 5, nameSpace: 0, expectedCount: 2);
+        await RunAsync(testCode, global: 5, nameSpace: 0, spans: [(2, 1, 3, 1), (4, 1, 5, 1)]);
     }
 
     [Fact]
@@ -622,12 +616,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             namespace Demo;
 
-            {|#0:class|} Test
+            class Test
             {
             }
             """;
 
-        await RunAsync(testCode, global: 5, nameSpace: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 0, spans: [(2, 1, 3, 1)]);
     }
 
     [Fact]
@@ -660,12 +654,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
 
 
-            {|#0:class|} Test1
+            class Test1
             {
             }
             """;
 
-        await RunAsync(testCode, global: 5, nameSpace: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 1, spans: [(7, 1, 8, 1)]);
     }
 
     [Fact]
@@ -717,12 +711,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     var a = 1;
 
 
-                    {|#0:var|} b = 2;
+                    var b = 2;
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 5, nameSpace: 5, type: 5, member: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 5, type: 5, member: 1, spans: [(9, 1, 10, 1)]);
     }
 
     [Fact]
@@ -731,14 +725,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             using System;
 
-            {|#0:namespace|} Demo;
+            namespace Demo;
 
             class Test
             {
             }
             """;
 
-        await RunAsync(testCode, global: 0, nameSpace: 5, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 5, spans: [(2, 1, 3, 1)]);
     }
 
     [Fact]
@@ -747,12 +741,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             namespace Demo;
 
-            {|#0:class|} Test
+            class Test
             {
             }
             """;
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 3, 1)]);
     }
 
     [Fact]
@@ -782,13 +776,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 }
 
 
-                {|#0:public|} void Method1()
+                public void Method1()
                 {
                 }
             }
             """;
 
-        await RunAsync(testCode, type: 1, expectedCount: 1);
+        await RunAsync(testCode, type: 1, spans: [(7, 1, 8, 1)]);
     }
 
     [Fact]
@@ -817,11 +811,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             class Test
             {
 
-                {|#0:private|} int _value;
+                private int _value;
             }
             """;
 
-        await RunAsync(testCode, type: 0, expectedCount: 1);
+        await RunAsync(testCode, type: 0, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -832,10 +826,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {
                 private int _value;
 
-            {|#0:}|}
+            }
             """;
 
-        await RunAsync(testCode, type: 0, expectedCount: 1);
+        await RunAsync(testCode, type: 0, spans: [(4, 1, 5, 1)]);
     }
 
     [Fact]
@@ -893,11 +887,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 int Value0 { get; }
 
 
-                {|#0:int|} Value1 { get; }
+                int Value1 { get; }
             }
             """;
 
-        await RunAsync(testCode, type: 1, expectedCount: 1);
+        await RunAsync(testCode, type: 1, spans: [(5, 1, 6, 1)]);
     }
 
     [Fact]
@@ -909,11 +903,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 A,
 
 
-                {|#0:B|},
+                B,
             }
             """;
 
-        await RunAsync(testCode, type: 1, expectedCount: 1);
+        await RunAsync(testCode, type: 1, spans: [(5, 1, 6, 1)]);
     }
 
     [Fact]
@@ -926,14 +920,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     1,
 
 
-                    {|#0:2|}
+                    2
                 );
 
                 private static int Sum(int a, int b) => a + b;
             }
             """;
 
-        await RunAsync(testCode, type: 1, member: -1, expectedCount: 1);
+        await RunAsync(testCode, type: 1, member: -1, spans: [(6, 1, 7, 1)]);
     }
 
     [Fact]
@@ -968,12 +962,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 {
                     var a = 1;
 
-                    {|#0:var|} b = 2;
+                    var b = 2;
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(6, 1, 7, 1)]);
     }
 
     [Fact]
@@ -1006,12 +1000,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     var a = 1;
 
 
-                    {|#0:var|} b = 2;
+                    var b = 2;
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, spans: [(7, 1, 8, 1)]);
     }
 
     [Fact]
@@ -1041,12 +1035,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 public void Method()
                 {
 
-                    {|#0:var|} a = 1;
+                    var a = 1;
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(5, 1, 6, 1)]);
     }
 
     [Fact]
@@ -1057,12 +1051,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {
                 public void Method()
 
-                {|#0:{|}
+                {
                 }
             }
             """;
 
-        await RunAsync(testCode, type: 0, member: -1, expectedCount: 1);
+        await RunAsync(testCode, type: 0, member: -1, spans: [(4, 1, 5, 1)]);
     }
 
     [Fact]
@@ -1157,11 +1151,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {
                 public int Method()
 
-                    {|#0:=>|} 1;
+                    => 1;
             }
             """;
 
-        await RunAsync(testCode, type: 0, member: -1, expectedCount: 1);
+        await RunAsync(testCode, type: 0, member: -1, spans: [(4, 1, 5, 1)]);
     }
 
     [Fact]
@@ -1189,11 +1183,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 {
                     var a = 1;
 
-                {|#0:}|}
+                }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(6, 1, 7, 1)]);
     }
 
     [Fact]
@@ -1206,12 +1200,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 {
                     var a = 1;
 
-                    {|#0:var|} b = 2;
+                    var b = 2;
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(6, 1, 7, 1)]);
     }
 
     [Fact]
@@ -1224,12 +1218,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 {
                     var a = 1;
 
-                    {|#0:var|} b = 2;
+                    var b = 2;
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(6, 1, 7, 1)]);
     }
 
     [Fact]
@@ -1244,13 +1238,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     {
                         var a = 1;
 
-                        {|#0:return|} a;
+                        return a;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(8, 1, 9, 1)]);
     }
 
     [Fact]
@@ -1265,13 +1259,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     {
                         var a = index;
 
-                        {|#0:return|} a;
+                        return a;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(8, 1, 9, 1)]);
     }
 
     [Fact]
@@ -1284,12 +1278,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 {
                     var a = left;
 
-                    {|#0:return|} a;
+                    return a;
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(6, 1, 7, 1)]);
     }
 
     [Fact]
@@ -1304,15 +1298,15 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     {
                         var a = 1;
 
-                        {|#0:var|} b = 2;
+                        var b = 2;
                     }
 
-                    {|#1:Local|}();
+                    Local();
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 2);
+        await RunAsync(testCode, member: 0, spans: [(8, 1, 9, 1), (11, 1, 12, 1)]);
     }
 
     [Fact]
@@ -1329,13 +1323,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     {
                         var a = 1;
 
-                        {|#0:var|} b = 2;
+                        var b = 2;
                     };
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(10, 1, 11, 1)]);
     }
 
     [Fact]
@@ -1352,7 +1346,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         {
                             var a = 1;
 
-                            {|#0:var|} b = 2;
+                            var b = 2;
                         }
                         catch
                         {
@@ -1362,7 +1356,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(10, 1, 11, 1)]);
     }
 
     [Fact]
@@ -1377,13 +1371,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     {
                         A = 1,
 
-                        {|#0:B|} = 2,
+                        B = 2,
                     };
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(8, 1, 9, 1)]);
     }
 
     [Fact]
@@ -1396,14 +1390,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     Sum(
                         1,
 
-                        {|#0:2|}
+                        2
                     );
 
                 private static int Sum(int a, int b) => a + b;
             }
             """;
 
-        await RunAsync(testCode, member: 0, expectedCount: 1);
+        await RunAsync(testCode, member: 0, spans: [(6, 1, 7, 1)]);
     }
 
     [Fact]
@@ -1418,12 +1412,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 {
                     var a = 1;
 
-                    {|#0:return|} a;
+                    return a;
                 };
             }
             """;
 
-        await RunAsync(testCode, type: 5, member: 0, expectedCount: 1);
+        await RunAsync(testCode, type: 5, member: 0, spans: [(8, 1, 9, 1)]);
     }
 
     [Fact]
@@ -1458,7 +1452,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 {
                     var a = 1;
 
-                    {|#0:var|} b = 2;
+                    var b = 2;
                 }
 
 
@@ -1469,7 +1463,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, type: -1, member: 0, expectedCount: 1);
+        await RunAsync(testCode, type: -1, member: 0, spans: [(6, 1, 7, 1)]);
     }
 
     [Fact]
@@ -1487,13 +1481,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     var b = 2;
                 }
 
-                {|#0:public|} void Method1()
+                public void Method1()
                 {
                 }
             }
             """;
 
-        await RunAsync(testCode, type: 0, member: -1, expectedCount: 1);
+        await RunAsync(testCode, type: 0, member: -1, spans: [(11, 1, 12, 1)]);
     }
 
     [Fact]
@@ -1502,9 +1496,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             using System;
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
 
-            {|#1:namespace|} Demo
+            namespace Demo
             {
                 class Test0
                 {
@@ -1518,7 +1512,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, global: 0, nameSpace: -1, expectedCount: 2);
+        await RunAsync(testCode, global: 0, nameSpace: -1, spans: [(2, 1, 3, 1), (4, 1, 5, 1)]);
     }
 
     [Fact]
@@ -1536,13 +1530,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var a = 1;
 
 
-                        {|#0:var|} b = 2;
+                        var b = 2;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 5, nameSpace: 5, type: 5, member: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 5, type: 5, member: 1, spans: [(11, 1, 12, 1)]);
     }
 
     [Fact]
@@ -1552,7 +1546,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             using System;
 
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
 
             namespace Demo
             {
@@ -1562,7 +1556,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 }
 
 
-                {|#1:class|} Formatter : IFormatter
+                class Formatter : IFormatter
                 {
                     public string Format(string text)
                     {
@@ -1570,17 +1564,17 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     }
 
 
-                    {|#2:public|} string FormatUpper(string text)
+                    public string FormatUpper(string text)
                     {
                         // To upper
 
-                        {|#3:return|} text.ToUpperInvariant();
+                        return text.ToUpperInvariant();
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 1, nameSpace: 1, type: 1, member: 0, expectedCount: 4);
+        await RunAsync(testCode, global: 1, nameSpace: 1, type: 1, member: 0, spans: [(3, 1, 4, 1), (13, 1, 14, 1), (21, 1, 22, 1), (25, 1, 26, 1)]);
     }
 
     [Fact]
@@ -1711,12 +1705,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     private int _a = 1;
 
 
-                    {|#0:private|} int _b = 2;
+                    private int _b = 2;
                 }
             }
             """;
 
-        await RunAsync(testCode, type: 0, expectedCount: 1);
+        await RunAsync(testCode, type: 0, spans: [(6, 1, 8, 1)]);
     }
 
     [Fact]
@@ -1774,14 +1768,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             using System;
 
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
 
             class Test
             {
             }
             """;
 
-        await RunAsync(testCode, global: 1, type: -1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, type: -1, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -1814,13 +1808,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {
 
 
-                {|#0:class|} Test
+                class Test
                 {
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 5, nameSpace: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 1, spans: [(4, 1, 5, 1)]);
     }
 
     [Fact]
@@ -1834,10 +1828,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 }
 
 
-            {|#0:}|}
+            }
             """;
 
-        await RunAsync(testCode, global: 5, nameSpace: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 1, spans: [(7, 1, 8, 1)]);
     }
 
     [Fact]
@@ -1853,12 +1847,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var a = 1;
 
 
-                    {|#0:}|}
+                    }
                 }
             }
             """;
 
-        await RunAsync(testCode, type: 0, member: 1, expectedCount: 1);
+        await RunAsync(testCode, type: 0, member: 1, spans: [(9, 1, 10, 1)]);
     }
 
     [Fact]
@@ -1872,13 +1866,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 }
 
 
-                {|#0:class|} Test1
+                class Test1
                 {
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 5, nameSpace: 1, type: 5, expectedCount: 1);
+        await RunAsync(testCode, global: 5, nameSpace: 1, type: 5, spans: [(7, 1, 8, 1)]);
     }
 
     // ---------- Statement constructs ----------
@@ -1897,14 +1891,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                             break;
 
 
-                        {|#0:case|} 1:
+                        case 1:
                             break;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, spans: [(10, 1, 11, 1)]);
     }
 
     [Fact]
@@ -1921,14 +1915,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                             value++;
 
 
-                            {|#0:value|}--;
+                            value--;
                             break;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, spans: [(10, 1, 11, 1)]);
     }
 
     [Fact]
@@ -1944,7 +1938,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         DoSomething();
 
 
-                        {|#0:DoSomethingElse|}();
+                        DoSomethingElse();
                     }
                     catch
                     {
@@ -1961,7 +1955,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, spans: [(9, 1, 10, 1)]);
     }
 
     [Fact]
@@ -1980,20 +1974,20 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var a = 1;
 
 
-                        {|#0:var|} b = 2;
+                        var b = 2;
                     }
                     finally
                     {
                         var c = 1;
 
 
-                        {|#1:var|} d = 2;
+                        var d = 2;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 2);
+        await RunAsync(testCode, member: 1, spans: [(12, 1, 13, 1), (19, 1, 20, 1)]);
     }
 
     [Fact]
@@ -2009,7 +2003,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var a = 1;
 
 
-                        {|#0:var|} b = 2;
+                        var b = 2;
                     }
 
                     for (int i = 0; i < 1; i++)
@@ -2017,7 +2011,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var c = 1;
 
 
-                        {|#1:var|} d = 2;
+                        var d = 2;
                     }
 
                     do
@@ -2025,14 +2019,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var e = 1;
 
 
-                        {|#2:var|} f = 2;
+                        var f = 2;
                     }
                     while (true);
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 3);
+        await RunAsync(testCode, member: 1, spans: [(9, 1, 10, 1), (17, 1, 18, 1), (25, 1, 26, 1)]);
     }
 
     [Fact]
@@ -2050,7 +2044,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var a = 1;
 
 
-                        {|#0:var|} b = 2;
+                        var b = 2;
                     }
 
                     lock (new object())
@@ -2058,13 +2052,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var c = 1;
 
 
-                        {|#1:var|} d = 2;
+                        var d = 2;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 2);
+        await RunAsync(testCode, member: 1, spans: [(11, 1, 12, 1), (19, 1, 20, 1)]);
     }
 
     [Fact]
@@ -2080,7 +2074,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var a = 1;
 
 
-                        {|#0:var|} b = 2;
+                        var b = 2;
                     }
 
                     unchecked
@@ -2088,13 +2082,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var c = 1;
 
 
-                        {|#1:var|} d = 2;
+                        var d = 2;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 2);
+        await RunAsync(testCode, member: 1, spans: [(9, 1, 10, 1), (17, 1, 18, 1)]);
     }
 
     [Fact]
@@ -2112,7 +2106,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var a = 1;
 
 
-                        {|#0:_value|} = a;
+                        _value = a;
                     }
                 }
 
@@ -2123,13 +2117,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var b = 1;
 
 
-                        {|#1:_value|} = b;
+                        _value = b;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 2);
+        await RunAsync(testCode, member: 1, spans: [(11, 1, 12, 1), (22, 1, 23, 1)]);
     }
 
     [Fact]
@@ -2148,13 +2142,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var a = 1;
 
 
-                        {|#0:await|} Task.Delay(a);
+                        await Task.Delay(a);
                     };
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, spans: [(12, 1, 13, 1)]);
     }
 
     [Fact]
@@ -2172,13 +2166,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                         var a = 1;
 
 
-                        {|#0:var|} b = 2;
+                        var b = 2;
                     };
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, spans: [(11, 1, 12, 1)]);
     }
 
     // ---------- Comments and directives ----------
@@ -2217,14 +2211,14 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     var a = 1;
 
 
-                    {|#0:#if DEBUG|}
+                    #if DEBUG
                     var b = 2;
                     #endif
                 }
             }
             """;
 
-        await RunAsync(testCode, member: 1, expectedCount: 1);
+        await RunAsync(testCode, member: 1, spans: [(7, 1, 8, 1)]);
     }
 
     [Fact]
@@ -2260,25 +2254,25 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     [Fact]
     public async Task ReportWhenSingleBlankLineIsAtEndOfFileAsync()
     {
-        string testCode = "using System;\n\n{|#0:|}";
+        string testCode = "using System;\n\n";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, spans: [(2, 1, 3, 1)]);
     }
 
     [Fact]
     public async Task ReportWhenTwoBlankLinesAreAtEndOfFileAndLimitIsZeroAsync()
     {
-        string testCode = "using System;\n\n\n{|#0:|}";
+        string testCode = "using System;\n\n\n";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 4, 1)]);
     }
 
     [Fact]
     public async Task ReportWhenManyBlankLinesAreAtEndOfFileAsync()
     {
-        string testCode = "using System;\n\n\n\n\n{|#0:|}";
+        string testCode = "using System;\n\n\n\n\n";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 6, 1)]);
     }
 
     [Fact]
@@ -2292,9 +2286,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     [Fact]
     public async Task ReportWhenThreeBlankLinesAreAtEndOfFileAndLimitIsOneAsync()
     {
-        string testCode = "using System;\n\n\n\n{|#0:|}";
+        string testCode = "using System;\n\n\n\n";
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 5, 1)]);
     }
 
     [Fact]
@@ -2315,10 +2309,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "    {\n" +
             "    }\n" +
             "}\n" +
-            "\n" +
-            "{|#0:|}";
+            "\n";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, spans: [(7, 1, 8, 1)]);
     }
 
     [Fact]
@@ -2333,10 +2326,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "}\n" +
             "\n" +
             "\n" +
-            "\n" +
-            "{|#0:|}";
+            "\n";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, spans: [(7, 1, 10, 1)]);
     }
 
     [Fact]
@@ -2347,10 +2339,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "class Test\n" +
             "{\n" +
             "}\n" +
-            "\n" +
-            "{|#0:|}";
+            "\n";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, spans: [(5, 1, 6, 1)]);
     }
 
     [Fact]
@@ -2362,34 +2353,33 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "{\n" +
             "}\n" +
             "\n" +
-            "\n" +
-            "{|#0:|}";
+            "\n";
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, spans: [(5, 1, 7, 1)]);
     }
 
     [Fact]
     public async Task ReportWhenSingleBlankLineIsAtEndOfFileAfterTopLevelStatementsAsync()
     {
-        string testCode = "var a = 1;\n\n{|#0:|}";
+        string testCode = "var a = 1;\n\n";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1, compilerDiagnostics: CompilerDiagnostics.None);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 3, 1)], compilerDiagnostics: CompilerDiagnostics.None);
     }
 
     [Fact]
     public async Task ReportWhenManyBlankLinesAreAtEndOfFileAfterTopLevelStatementsAsync()
     {
-        string testCode = "var a = 1;\n\n\n\n{|#0:|}";
+        string testCode = "var a = 1;\n\n\n\n";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1, compilerDiagnostics: CompilerDiagnostics.None);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 5, 1)], compilerDiagnostics: CompilerDiagnostics.None);
     }
 
     [Fact]
     public async Task ReportWhenSingleWhitespaceOnlyLineIsAtEndOfFileAsync()
     {
-        string testCode = "using System;\n    \n{|#0:|}";
+        string testCode = "using System;\n    \n";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 3, 1)]);
     }
 
     [Theory]
@@ -2398,9 +2388,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     [InlineData(" \t ")]
     public async Task ReportWhenFileContainsOnlyUnterminatedWhitespaceLineAsync(string whitespace)
     {
-        string testCode = whitespace + "{|#0:|}";
+        string testCode = whitespace;
 
-        await RunAsync(testCode, global: 0, expectedCount: 1, compilerDiagnostics: CompilerDiagnostics.None);
+        await RunAsync(testCode, global: 0, spans: [(1, 1, 1, whitespace.Length + 1)], compilerDiagnostics: CompilerDiagnostics.None);
     }
 
     [Fact]
@@ -2428,17 +2418,17 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     [Fact]
     public async Task ReportWhenUnterminatedWhitespaceOnlyLineIsAtEndOfFileAsync()
     {
-        string testCode = "using System;\n \t{|#0:|}";
+        string testCode = "using System;\n \t";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 2, 3)]);
     }
 
     [Fact]
     public async Task ReportWhenBlankLineAndUnterminatedWhitespaceOnlyLineAreAtEndOfFileAsync()
     {
-        string testCode = "using System;\n\n \t{|#0:|}";
+        string testCode = "using System;\n\n \t";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1, messageArguments: [2, 0, "global"]);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 3, 3)], messageArguments: [2, 0, "global"]);
     }
 
     [Fact]
@@ -2452,9 +2442,9 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     [Fact]
     public async Task ReportWhenUnterminatedWhitespaceOnlyLineIsAtEndOfFileWithCarriageReturnLineFeedAsync()
     {
-        string testCode = "using System;\r\n \t{|#0:|}";
+        string testCode = "using System;\r\n \t";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 2, 3)]);
     }
 
     [Fact]
@@ -2468,41 +2458,41 @@ public class Kuk0010BlankLineLimitAnalyzerTests
     [Fact]
     public async Task ReportWhenManyWhitespaceOnlyLinesAreAtEndOfFileAsync()
     {
-        string testCode = "using System;\n    \n\t\n    \n{|#0:|}";
+        string testCode = "using System;\n    \n\t\n    \n";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 5, 1)]);
     }
 
     [Fact]
     public async Task ReportWhenSingleBlankLineIsAtEndOfFileWithCarriageReturnLineFeedAsync()
     {
-        string testCode = "using System;\r\n\r\n{|#0:|}";
+        string testCode = "using System;\r\n\r\n";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 3, 1)]);
     }
 
     [Fact]
     public async Task ReportWhenManyBlankLinesAreAtEndOfFileWithCarriageReturnLineFeedAsync()
     {
-        string testCode = "using System;\r\n\r\n\r\n\r\n{|#0:|}";
+        string testCode = "using System;\r\n\r\n\r\n\r\n";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(2, 1, 5, 1)]);
     }
 
     [Fact]
     public async Task ReportWhenSingleBlankLineIsAtEndOfFileAfterCommentAsync()
     {
-        string testCode = "using System;\n// Comment\n\n{|#0:|}";
+        string testCode = "using System;\n// Comment\n\n";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
     public async Task ReportWhenManyBlankLinesAreAtEndOfFileAfterCommentAsync()
     {
-        string testCode = "using System;\n// Comment\n\n\n\n{|#0:|}";
+        string testCode = "using System;\n// Comment\n\n\n\n";
 
-        await RunAsync(testCode, global: 0, expectedCount: 1);
+        await RunAsync(testCode, global: 0, spans: [(3, 1, 6, 1)]);
     }
 
     [Fact]
@@ -2512,13 +2502,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "using System;\n" +
             "\n" +
             "\n" +
-            "{|#0:using|} System.Linq;\n" +
+            "using System.Linq;\n" +
             "\n" +
             "\n" +
-            "\n" +
-            "{|#1:|}";
+            "\n";
 
-        await RunAsync(testCode, global: 1, expectedCount: 2);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1), (6, 1, 8, 1)]);
     }
 
     [Fact]
@@ -2528,10 +2517,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "using System;\n" +
             "\n" +
             "\n" +
-            "{|#0:using|} System.Linq;\n" +
+            "using System.Linq;\n" +
             "\n";
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1)]);
     }
 
     // ---------- Message ----------
@@ -2544,10 +2533,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
 
 
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1, messageArguments: [3, 1, "global"]);
+        await RunAsync(testCode, global: 1, spans: [(3, 1, 5, 1)], messageArguments: [3, 1, "global"]);
     }
 
     // ---------- Inheritance from global ----------
@@ -2563,13 +2552,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 }
 
 
-                {|#0:class|} Test1
+                class Test1
                 {
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(7, 1, 8, 1)]);
     }
 
     [Fact]
@@ -2581,11 +2570,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 private int _a = 1;
 
 
-                {|#0:private|} int _b = 2;
+                private int _b = 2;
             }
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(5, 1, 6, 1)]);
     }
 
     [Fact]
@@ -2599,12 +2588,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     var a = 1;
 
 
-                    {|#0:var|} b = 2;
+                    var b = 2;
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 1, spans: [(7, 1, 8, 1)]);
     }
 
     [Fact]
@@ -2758,11 +2747,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 private int _a = 1;
 
 
-                {|#0:private|} int _b = 2;
+                private int _b = 2;
             }
             """;
 
-        await RunAsync(testCode, global: 5, type: 1, expectedCount: 1);
+        await RunAsync(testCode, global: 5, type: 1, spans: [(5, 1, 6, 1)]);
     }
 
     [Fact]
@@ -2815,13 +2804,13 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 }
 
 
-                {|#0:class|} Test1
+                class Test1
                 {
                 }
             }
             """;
 
-        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Namespace), value), expectedCount: 1);
+        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Namespace), value), spans: [(7, 1, 8, 1)]);
     }
 
     [Theory]
@@ -2837,11 +2826,11 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                 private int _a = 1;
 
 
-                {|#0:private|} int _b = 2;
+                private int _b = 2;
             }
             """;
 
-        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), value), expectedCount: 1);
+        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type), value), spans: [(5, 1, 6, 1)]);
     }
 
     [Theory]
@@ -2859,12 +2848,12 @@ public class Kuk0010BlankLineLimitAnalyzerTests
                     var a = 1;
 
 
-                    {|#0:var|} b = 2;
+                    var b = 2;
                 }
             }
             """;
 
-        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member), value), expectedCount: 1);
+        await RunWithConfigAsync(testCode, CreateConfig(1, Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member), value), spans: [(7, 1, 8, 1)]);
     }
 
     [Theory]
@@ -2914,7 +2903,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             using System;
 
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
             """;
 
         string config = $$"""
@@ -2924,7 +2913,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             {{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)}} = 1
             """;
 
-        await RunWithConfigAsync(testCode, config, expectedCount: 1);
+        await RunWithConfigAsync(testCode, config, spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -2973,24 +2962,24 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         string testCode = """
             using System;
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
 
-            {|#1:namespace|} Demo
+            namespace Demo
             {
 
-                {|#2:class|} Test
+                class Test
                 {
 
-                    {|#3:public|} void Method()
+                    public void Method()
                     {
 
-                        {|#4:var|} a = 1;
+                        var a = 1;
                     }
                 }
             }
             """;
 
-        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, expectedCount: 5);
+        await RunAsync(testCode, global: 0, nameSpace: 0, type: 0, member: 0, spans: [(2, 1, 3, 1), (4, 1, 5, 1), (7, 1, 8, 1), (10, 1, 11, 1), (13, 1, 14, 1)]);
     }
 
     [Fact]
@@ -3026,10 +3015,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             using System;
 
 
-            {|#0:using|} System.Linq;
+            using System.Linq;
             """;
 
-        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)} =    1   ", expectedCount: 1);
+        await RunWithConfigAsync(testCode, $"{Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global)} =    1   ", spans: [(3, 1, 4, 1)]);
     }
 
     [Fact]
@@ -3057,7 +3046,7 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         int? nameSpace = null,
         int? type = null,
         int? member = null,
-        int expectedCount = 0,
+        (int StartLine, int StartColumn, int EndLine, int EndColumn)[]? spans = null,
         object[]? messageArguments = null,
         CompilerDiagnostics? compilerDiagnostics = null
     )
@@ -3087,250 +3076,23 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         await RunWithConfigAsync(
             testCode,
             string.Join(Environment.NewLine, lines),
-            expectedCount,
+            spans,
             messageArguments,
             compilerDiagnostics
         );
     }
 
-    private static string MoveDiagnosticMarkupToBlankLines(string testCode, string configBody)
-    {
-        MatchCollection matches = Regex.Matches(
-            testCode,
-            @"\{\|#(?<id>\d+):(?<content>.*?)\|\}",
-            RegexOptions.Singleline
-        );
-        StringBuilder sourceBuilder = new();
-        List<(string Id, int Position)> markers = [];
-        int previousEnd = 0;
-
-        foreach (Match match in matches)
-        {
-            sourceBuilder.Append(testCode, previousEnd, match.Index - previousEnd);
-            markers.Add((match.Groups["id"].Value, sourceBuilder.Length));
-            sourceBuilder.Append(match.Groups["content"].Value);
-            previousEnd = match.Index + match.Length;
-        }
-
-        sourceBuilder.Append(testCode, previousEnd, testCode.Length - previousEnd);
-        string source = sourceBuilder.ToString();
-        SourceText text = SourceText.From(source);
-        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
-        SyntaxNode root = syntaxTree.GetRoot();
-        List<(string Id, TextSpan Span)> spans = [];
-
-        foreach ((string id, int position) in markers)
-        {
-            SyntaxToken token = root.FindToken(Math.Min(position, source.Length));
-            int limit = GetLimit(configBody, GetContext(token));
-            if (TryGetExcessBlankLinesSpan(text, position, limit, out TextSpan span))
-            {
-                spans.Add((id, span));
-            }
-        }
-
-        foreach ((string id, TextSpan span) in spans.OrderByDescending(item => item.Span.Start))
-        {
-            source = source.Insert(span.End, "|}").Insert(span.Start, $"{{|#{id}:");
-        }
-
-        return source;
-    }
-
-    private static bool TryGetExcessBlankLinesSpan(
-        SourceText text,
-        int position,
-        int limit,
-        out TextSpan span
-    )
-    {
-        span = default;
-        int lineNumber = text.Lines.GetLineFromPosition(Math.Min(position, text.Length)).LineNumber;
-        List<TextSpan> blankLines = [];
-        TextLine currentLine = text.Lines[lineNumber];
-
-        if (position == text.Length
-            && currentLine.Span.Length > 0
-            && string.IsNullOrWhiteSpace(text.ToString(currentLine.Span)))
-        {
-            blankLines.Add(TextSpan.FromBounds(currentLine.Start, currentLine.EndIncludingLineBreak));
-        }
-
-        while (lineNumber > 0)
-        {
-            TextLine line = text.Lines[lineNumber - 1];
-            if (!string.IsNullOrWhiteSpace(text.ToString(line.Span)))
-            {
-                break;
-            }
-
-            blankLines.Insert(0, TextSpan.FromBounds(line.Start, line.EndIncludingLineBreak));
-            lineNumber--;
-        }
-
-        if (limit < 0 || blankLines.Count <= limit)
-        {
-            return false;
-        }
-
-        span = TextSpan.FromBounds(blankLines[limit].Start, blankLines[^1].End);
-        return true;
-    }
-
-    private static int GetLimit(string configBody, int context)
-    {
-        string key = context switch
-        {
-            1 => Kuk0010BlankLinesOption.GetKey(BlankLineContext.Namespace),
-            2 => Kuk0010BlankLinesOption.GetKey(BlankLineContext.Type),
-            3 => Kuk0010BlankLinesOption.GetKey(BlankLineContext.Member),
-            _ => Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global),
-        };
-        int global = Kuk0010BlankLinesOption.DISABLED;
-        int? specific = null;
-        bool sectionMatches = true;
-
-        foreach (string trimmedLine in Regex.Split(configBody, @"\r\n|\n|\r").Select(line => line.Trim()))
-        {
-            if (trimmedLine.StartsWith('[') && trimmedLine.EndsWith(']'))
-            {
-                string pattern = trimmedLine.Substring(1, trimmedLine.Length - 2);
-                sectionMatches = pattern is "*.cs" or "Test0.cs";
-                continue;
-            }
-
-            int separator = trimmedLine.IndexOf('=', StringComparison.Ordinal);
-            if (separator < 0 || !sectionMatches)
-            {
-                continue;
-            }
-
-            string optionKey = trimmedLine.Substring(0, separator).Trim();
-            string optionValue = trimmedLine.Substring(separator + 1).Trim();
-            if (!Kuk0010BlankLinesOption.TryParse(optionValue, out int limit))
-            {
-                continue;
-            }
-
-            if (optionKey == Kuk0010BlankLinesOption.GetKey(BlankLineContext.Global))
-            {
-                global = limit;
-            }
-            else if (optionKey == key)
-            {
-                specific = limit;
-            }
-        }
-
-        return specific ?? global;
-    }
-
-    private static int GetContext(SyntaxToken token)
-    {
-        if (token.IsKind(SyntaxKind.EndOfFileToken))
-        {
-            return token.Parent is CompilationUnitSyntax unit
-                && unit.Members.Any(member => member is FileScopedNamespaceDeclarationSyntax)
-                ? 1
-                : 0;
-        }
-
-        SyntaxNode? child = null;
-        SyntaxNode? node = token.Parent;
-        while (node != null)
-        {
-            if ((node is ArrowExpressionClauseSyntax arrowClause && token != arrowClause.ArrowToken)
-                || (child == null && IsExpressionBodyTerminator(token, node))
-                || (child != null && IsMember(token, node, child)))
-            {
-                return 3;
-            }
-
-            if (node is BaseTypeDeclarationSyntax typeDeclaration
-                && IsInsideBraces(token, typeDeclaration.OpenBraceToken, typeDeclaration.CloseBraceToken))
-            {
-                return 2;
-            }
-
-            if (node is NamespaceDeclarationSyntax namespaceDeclaration
-                && IsInsideBraces(token, namespaceDeclaration.OpenBraceToken, namespaceDeclaration.CloseBraceToken))
-            {
-                return 1;
-            }
-
-            if (node is FileScopedNamespaceDeclarationSyntax fileScopedNamespace
-                && token.SpanStart > fileScopedNamespace.SemicolonToken.SpanStart)
-            {
-                return 1;
-            }
-
-            child = node;
-            node = node.Parent;
-        }
-
-        return 0;
-    }
-
-    private static bool IsExpressionBodyTerminator(SyntaxToken token, SyntaxNode node)
-    {
-        return node switch
-        {
-            BaseMethodDeclarationSyntax method => method.ExpressionBody != null && token == method.SemicolonToken,
-            PropertyDeclarationSyntax property => property.ExpressionBody != null && token == property.SemicolonToken,
-            IndexerDeclarationSyntax indexer => indexer.ExpressionBody != null && token == indexer.SemicolonToken,
-            AccessorDeclarationSyntax accessor => accessor.ExpressionBody != null && token == accessor.SemicolonToken,
-            LocalFunctionStatementSyntax localFunction => localFunction.ExpressionBody != null && token == localFunction.SemicolonToken,
-            _ => false,
-        };
-    }
-
-    private static bool IsMember(SyntaxToken token, SyntaxNode node, SyntaxNode child)
-    {
-        BlockSyntax? body = node switch
-        {
-            BaseMethodDeclarationSyntax method => method.Body,
-            AccessorDeclarationSyntax accessor => accessor.Body,
-            LocalFunctionStatementSyntax localFunction => localFunction.Body,
-            _ => null,
-        };
-
-        if (node is AnonymousFunctionExpressionSyntax anonymousFunction)
-        {
-            if (child != anonymousFunction.Body)
-            {
-                return false;
-            }
-
-            body = child as BlockSyntax;
-            return body == null || token != body.OpenBraceToken;
-        }
-
-        return body != null && child == body && token != body.OpenBraceToken;
-    }
-
-    private static bool IsInsideBraces(
-        SyntaxToken token,
-        SyntaxToken openBrace,
-        SyntaxToken closeBrace
-    )
-    {
-        return !openBrace.IsKind(SyntaxKind.None)
-            && !closeBrace.IsKind(SyntaxKind.None)
-            && token.SpanStart > openBrace.SpanStart
-            && token.SpanStart <= closeBrace.SpanStart;
-    }
-
     private static async Task RunWithConfigAsync(
         string testCode,
         string configBody,
-        int expectedCount = 0,
+        (int StartLine, int StartColumn, int EndLine, int EndColumn)[]? spans = null,
         object[]? messageArguments = null,
         CompilerDiagnostics? compilerDiagnostics = null
     )
     {
         CSharpAnalyzerTest<Kuk0010BlankLineLimitAnalyzer, DefaultVerifier> test = new()
         {
-            TestCode = MoveDiagnosticMarkupToBlankLines(testCode, configBody),
+            TestCode = testCode,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
         };
 
@@ -3344,10 +3106,10 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             $"root = true{Environment.NewLine}{Environment.NewLine}[*.cs]{Environment.NewLine}{configBody}"
         ));
 
-        for (int i = 0; i < expectedCount; i++)
+        foreach ((int startLine, int startColumn, int endLine, int endColumn) in spans ?? [])
         {
-            DiagnosticResult expected = new(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning);
-            expected = expected.WithLocation(i);
+            DiagnosticResult expected = new DiagnosticResult(DiagnosticIdContant.KUK0010, DiagnosticSeverity.Warning)
+                .WithSpan(startLine, startColumn, endLine, endColumn);
 
             if (messageArguments != null)
             {
