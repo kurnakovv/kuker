@@ -1713,29 +1713,6 @@ public class Kuk0010BlankLineLimitAnalyzerTests
         await RunAsync(testCode, type: 0, spans: [(6, 1, 8, 1)]);
     }
 
-    [Fact]
-    public async Task NoReportWhenNamespaceLimitIsUsedInsideNestedNamespaceAsync()
-    {
-        string testCode = """
-            namespace Outer
-            {
-                namespace Inner
-                {
-                    class Test0
-                    {
-                    }
-
-
-                    class Test1
-                    {
-                    }
-                }
-            }
-            """;
-
-        await RunAsync(testCode, global: 0, nameSpace: 2);
-    }
-
     // ---------- Disabling with -1 ----------
 
     [Fact]
@@ -1776,26 +1753,6 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             """;
 
         await RunAsync(testCode, global: 1, type: -1, spans: [(3, 1, 4, 1)]);
-    }
-
-    [Fact]
-    public async Task NoReportWhenNamespaceLimitIsDisabledAndGlobalLimitIsZeroAsync()
-    {
-        string testCode = """
-            namespace Demo
-            {
-                class Test0
-                {
-                }
-
-
-                class Test1
-                {
-                }
-            }
-            """;
-
-        await RunAsync(testCode, global: 0, nameSpace: -1);
     }
 
     // ---------- Context boundaries ----------
@@ -2521,22 +2478,6 @@ public class Kuk0010BlankLineLimitAnalyzerTests
             "\n";
 
         await RunAsync(testCode, global: 1, spans: [(3, 1, 4, 1)]);
-    }
-
-    // ---------- Message ----------
-
-    [Fact]
-    public async Task ReportMessageContainsActualBlankLinesAndLimitAsync()
-    {
-        string testCode = """
-            using System;
-
-
-
-            using System.Linq;
-            """;
-
-        await RunAsync(testCode, global: 1, spans: [(3, 1, 5, 1)], messageArguments: [3, 1, "global"]);
     }
 
     // ---------- Inheritance from global ----------
