@@ -41,3 +41,4 @@ Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 KUK0008 | KukerAllRules | Warning | Kuk0008ConstructorMappingOrderAnalyzer [Documentation](https://github.com/kurnakovv/kuker/wiki/KUK0008)
 KUK0009 | KukerAllRules | Warning | Kuk0009DeclarationHeaderSeparationAnalyzer [Documentation](https://github.com/kurnakovv/kuker/wiki/KUK0009)
+KUK0010 | KukerAllRules | Warning | Kuk0010BlankLineLimitAnalyzer [Documentation](https://github.com/kurnakovv/kuker/wiki/KUK0010)
